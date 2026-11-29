@@ -3,7 +3,10 @@
 /.venv/
 /__pycache__/
 *.py[cod]
-traffic_history.db
+traffic_history.db*
+*.db
+*.db-shm
+*.db-wal
 *.pcap
 *.log
 /.env
