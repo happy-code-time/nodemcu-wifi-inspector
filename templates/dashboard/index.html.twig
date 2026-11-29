@@ -1,0 +1,1022 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Security Center Dashboard • Symfony 8.2 • Leaflet Map • Anti-Spyware & _mcp{% endblock %}
+
+{% block body %}
+<!-- TOP NAVBAR -->
+<header class="sticky top-0 z-50 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full bg-teal-400 shadow-[0_0_12px_#00f5d4] pulse-dot"></span>
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-base font-bold text-white">NodeMCU & Host Security Center</h1>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                    Symfony 8.2 • PHP 8.5
+                </span>
+                <span id="activeFilterBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                    Widok: Wszystkie urządzenia (NodeMCU + eth0/wlan0)
+                </span>
+            </div>
+            <p class="text-[11px] text-slate-400">
+                Anti-Tracker • Smart TV (Samsung ACR / China) Anti-Spyware • Tor/Privoxy + Perplexity/Playwright Header Masking • <code>/_mcp</code>
+            </p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+            🗄️ <strong class="text-teal-400">{{ db_driver }}</strong>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/30 text-emerald-300">
+            🛡️ Cache O(1): <strong id="headerTrackerCount">0</strong> domen
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-purple-500/30 text-purple-300">
+            🧅 Tor/Privoxy: <strong id="headerTorStatus">ACTIVE</strong>
+        </div>
+        <a href="/_mcp" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-purple-600/20 border border-purple-500/40 text-purple-200 hover:bg-purple-600/30 font-semibold">
+            🤖 /_mcp API
+        </a>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">
+            👤 <strong>{{ app.user ? app.user.userIdentifier : 'admin' }}</strong>
+            <span class="text-[10px] text-teal-400 ml-1">(ROLE_ADMIN)</span>
+        </div>
+        <a href="{{ path('app_logout') }}" class="px-3 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 hover:bg-rose-600/30 font-semibold">
+            Wyloguj
+        </a>
+    </div>
+</header>
+
+<!-- FLASH MESSAGES FROM SYMFONY FORMS -->
+<div class="max-w-[1800px] mx-auto px-5 pt-3">
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="mb-2 rounded-xl bg-teal-500/15 border border-teal-400/40 px-4 py-2.5 text-xs text-teal-200 flex items-center justify-between">
+                <span>✅ {{ message }}</span>
+                <button onclick="this.parentElement.remove()" class="text-teal-400 font-bold">✕</button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+</div>
+
+<!-- MAIN GRID -->
+<div class="max-w-[1800px] mx-auto p-5 grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+    <!-- LEFT SIDEBAR (3 COLS): DEVICES (NodeMCU Wi-Fi + eth0 + wlan0) & REACT ANTI-SPY RADAR -->
+    <aside class="xl:col-span-3 space-y-5">
+        <!-- REACT COMPONENT MOUNT: ANTI-SPYWARE & SMART TV SHIELD RADAR -->
+        <div id="react-privacy-radar"></div>
+
+        <!-- NETWORK INTERFACES & CONNECTED DEVICES -->
+        <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                    📡 Urządzenia & Interfejsy (DPI)
+                </h2>
+                <button onclick="selectDevice('all')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold">
+                    Pokaż wszystkie
+                </button>
+            </div>
+
+            <!-- Active Host & USB Interfaces -->
+            <div class="mb-3 space-y-1.5">
+                {% for iface in interfaces %}
+                    <div class="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800">
+                        <span class="font-mono text-sky-400 font-semibold">{{ iface.name }} ({{ iface.ip }})</span>
+                        <span class="text-emerald-400 font-semibold">{{ iface.status }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="deviceCardsContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- LIVE TRAFFIC & SPYWARE SIMULATOR -->
+        <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4 shadow-xl">
+            <h3 class="text-xs font-bold text-white mb-2">🚀 Symulator / Tester Pakietów & Telemetrii</h3>
+            <p class="text-[11px] text-slate-400 mb-3">
+                Przetestuj przechwyt Wireshark DPI, lokalizację IP2Location na mapie Leaflet oraz maskowanie nagłówków Perplexity/Playwright:
+            </p>
+            <div class="space-y-2">
+                <input id="probeDeviceIp" type="text" value="192.168.4.4" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-100 font-mono" placeholder="IP urządzenia (np. 192.168.4.4)" />
+                <input id="probeUrl" type="text" value="https://acr0.samsungcloudsolution.com/v2/tv/screen-capture" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-100 font-mono" placeholder="URL / API do sprawdzenia" />
+                <div class="flex gap-2">
+                    <button onclick="triggerProbe()" class="flex-1 rounded-lg bg-gradient-to-r from-sky-500 to-teal-400 px-3 py-2 text-xs font-bold text-slate-950 hover:brightness-110 transition">
+                        🔍 Wyślij & Zbadaj na Mapie Leaflet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- RIGHT MAIN AREA (9 COLS): LEAFLET LIVE MAP + 3D GLOBE + SYMFONY FORMS & TABS -->
+    <main class="xl:col-span-9 space-y-5">
+
+        <!-- FIRST VIEW: INTERACTIVE LEAFLET LIVE CONNECTION MAP (+ 3D GLOBE SWITCHER & COUNTRY RANKING) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-3 shadow-xl relative">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white">🗺️ Mapa Połączeń na Żywo (Leaflet + IP2Location DB11)</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">
+                            Czerwone = Szpieg / Smart TV / Chiny (Zablokowane)
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnViewLeaflet" onclick="toggleMapMode('leaflet')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500 text-slate-950">
+                            🗺️ Mapa Leaflet 2D
+                        </button>
+                        <button id="btnViewGlobe" onclick="toggleMapMode('globe')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                            🌍 Kula Ziemska 3D
+                        </button>
+                    </div>
+                </div>
+
+                <!-- LEAFLET MAP CONTAINER (FIRST VIEW) -->
+                <div id="leafletMapContainer" class="w-full h-[410px] rounded-xl border border-slate-800 overflow-hidden"></div>
+
+                <!-- 3D GLOBE CONTAINER (TOGGLEABLE) -->
+                <div id="globeMapContainer" class="w-full h-[410px] rounded-xl border border-slate-800 overflow-hidden hidden relative bg-[#050914]">
+                    <canvas id="globeCanvas" class="w-full h-full cursor-grab"></canvas>
+                </div>
+            </div>
+
+            <!-- TARGET COUNTRIES & ANTI-SPY BREAKDOWN -->
+            <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white">🏳️ Kraje Docelowe (IP2Location)</h3>
+                        <span id="countriesCountBadge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-teal-300 font-mono">0</span>
+                    </div>
+                    <div id="countryListContainer" class="space-y-2 max-h-[290px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Masked Browser Header Preview -->
+                <div class="mt-3 pt-3 border-t border-slate-800 bg-slate-950/90 rounded-xl p-3 border">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-purple-300">🎭 Aktywna Maska Nagłówków (Playwright/Perplexity)</span>
+                        <button onclick="rotateBrowserHeaders()" class="text-[10px] px-2 py-0.5 rounded bg-purple-600/30 text-purple-200 hover:bg-purple-600/50 font-semibold">
+                            🔄 Losuj nowy Header
+                        </button>
+                    </div>
+                    <div id="activeMaskedUaBox" class="text-[11px] font-mono text-teal-300 truncate" title="{{ current_headers['User-Agent'] }}">
+                        {{ current_headers['User-Agent'] }}
+                    </div>
+                    <div id="activeMaskedHopBox" class="text-[10px] font-mono text-slate-400 mt-0.5">
+                        {{ current_headers['X-Proxy-Hop'] }} • {{ current_headers['X-Circuit-ID'] }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANAGEMENT & WIRESHARK DPI TABS -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl">
+            <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3 mb-4">
+                <button onclick="switchTab('tab-wireshark')" data-tab="tab-wireshark" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-400">
+                    🦈 Wireshark DPI: Pakiety, Teksty & Odwiedzane Strony
+                </button>
+                <button onclick="switchTab('tab-antispy')" data-tab="tab-antispy" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    📺 Anti-Spyware (Smart TV / Chiny / Samsung) & Symfony Form
+                </button>
+                <button onclick="switchTab('tab-tor')" data-tab="tab-tor" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    🧅 Tor + Privoxy Free VPN & Perplexity/Playwright Rotator
+                </button>
+                <button onclick="switchTab('tab-mcp')" data-tab="tab-mcp" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    🤖 Zarządzanie Userami & Tokenami /_mcp (5h / 7d / Limitless)
+                </button>
+                <button onclick="switchTab('tab-lists')" data-tab="tab-lists" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    📦 Oficjalne Listy Trackerów, Statystyki & Backup (.txt / .tar.gz)
+                </button>
+                <button onclick="switchTab('tab-repeater')" data-tab="tab-repeater" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    📡 Konfiguracja NodeMCU Repeater & Karty (eth0/wlan0)
+                </button>
+            </div>
+
+            <!-- TAB 1: WIRESHARK DPI PACKET & PAYLOAD INSPECTOR (ROLE_ADMIN) -->
+            <div id="tab-wireshark" class="tab-panel block">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="historySearchInput" type="text" oninput="renderHistoryTable()" placeholder="🔎 Szukaj domeny, URL, tekstu payloadu, kraju lub IP..." class="w-72 rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-100" />
+                        <select id="historyCategoryFilter" onchange="renderHistoryTable()" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-100">
+                            <option value="ALL">Wszystkie pakiety (WWW + API + Smart TV + Chiny)</option>
+                            <option value="SAMSUNG_ACR">📺 Tylko Smart TV / Samsung ACR Telemetry</option>
+                            <option value="CHINA_TELEMETRY">🇨🇳 Tylko Chiny / ByteDance / Aliyun Spyware</option>
+                            <option value="TRACKER">🎯 Tylko Trackery & Reklamy</option>
+                            <option value="API">🔌 Tylko wywołania REST API</option>
+                            <option value="BLOCKED">🚫 Tylko ZABLOKOWANE</option>
+                        </select>
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        Jako <strong class="text-teal-400">ROLE_ADMIN</strong> widzisz nagłówki HTTP, przesyłane teksty/JSON oraz pełne adresy docelowe.
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[460px] rounded-xl border border-slate-800">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-950 text-slate-400 sticky top-0 z-10 border-b border-slate-800">
+                            <tr>
+                                <th class="p-2.5">Czas / Interfejs</th>
+                                <th class="p-2.5">Urządzenie</th>
+                                <th class="p-2.5">Kategoria</th>
+                                <th class="p-2.5">Domena / Pełny URL</th>
+                                <th class="p-2.5">Podgląd Pakietu / Co wysyła (Admin DPI Payload)</th>
+                                <th class="p-2.5">Lokalizacja (IP2Location)</th>
+                                <th class="p-2.5">Status</th>
+                                <th class="p-2.5">Akcja</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: ANTI-SPYWARE & SYMFONY BLOCK RULE FORM -->
+            <div id="tab-antispy" class="tab-panel hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-5 rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <h3 class="text-sm font-bold text-white mb-2">🛡️ Formularz Symfony: Dodaj Blokadę URL / API / Szpiega</h3>
+                        <p class="text-xs text-slate-400 mb-4">
+                            Zablokuj wysyłanie danych do wybranego serwera lub API dla telewizora Smart TV, telefonu lub całej sieci:
+                        </p>
+                        {{ form_start(blockForm, {'attr': {'class': 'space-y-3'}}) }}
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ blockForm.device_ip.vars.label }}</label>
+                                {{ form_widget(blockForm.device_ip) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ blockForm.domain.vars.label }}</label>
+                                {{ form_widget(blockForm.domain) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ blockForm.category.vars.label }}</label>
+                                {{ form_widget(blockForm.category) }}
+                            </div>
+                            <div class="pt-2">
+                                {{ form_widget(blockForm.submit) }}
+                            </div>
+                        {{ form_end(blockForm) }}
+                    </div>
+
+                    <div class="lg:col-span-7 rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-white">🚫 Aktywne Reguły Blokowania (Firewall ACL & Anti-Spyware)</h3>
+                            <button onclick="unblockRule('all')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-rose-300">
+                                Wyczyść wszystkie
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto max-h-[340px]">
+                            <table class="w-full text-left text-xs">
+                                <thead class="text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="p-2">Urządzenie</th>
+                                        <th class="p-2">Domena / API</th>
+                                        <th class="p-2">Typ</th>
+                                        <th class="p-2">IP</th>
+                                        <th class="p-2">Akcja</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rulesTableBody" class="divide-y divide-slate-800/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: TOR + PRIVOXY FREE VPN & PLAYWRIGHT/PERPLEXITY HEADER ROTATOR -->
+            <div id="tab-tor" class="tab-panel hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-6 rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <h3 class="text-sm font-bold text-white mb-2">🧅 Symfony Form: Tor + Privoxy Free VPN & Rotator Nagłówków</h3>
+                        <p class="text-xs text-slate-400 mb-4">
+                            Maskuj swój ruch i dla każdego połączenia automatycznie podstawiaj losowy profil przeglądarki (Perplexity AI / Playwright Headless / Tor Firefox ESR):
+                        </p>
+                        {{ form_start(anonForm, {'attr': {'class': 'space-y-3'}}) }}
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ anonForm.target_os.vars.label }}</label>
+                                {{ form_widget(anonForm.target_os) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ anonForm.rotation_strategy.vars.label }}</label>
+                                {{ form_widget(anonForm.rotation_strategy) }}
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">{{ anonForm.tor_socks_proxy.vars.label }}</label>
+                                    {{ form_widget(anonForm.tor_socks_proxy) }}
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">{{ anonForm.privoxy_http_proxy.vars.label }}</label>
+                                    {{ form_widget(anonForm.privoxy_http_proxy) }}
+                                </div>
+                            </div>
+                            <div class="space-y-1.5 pt-1 text-xs text-slate-200">
+                                <div>{{ form_widget(anonForm.block_samsung_acr) }} {{ form_label(anonForm.block_samsung_acr) }}</div>
+                                <div>{{ form_widget(anonForm.block_china_telemetry) }} {{ form_label(anonForm.block_china_telemetry) }}</div>
+                            </div>
+                            <div class="pt-2">
+                                {{ form_widget(anonForm.submit) }}
+                            </div>
+                        {{ form_end(anonForm) }}
+                    </div>
+
+                    <div class="lg:col-span-6 rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-4">
+                        <h3 class="text-sm font-bold text-white">💻 Auto-Instalator Tor + Privoxy + Playwright (Linux / macOS / Windows)</h3>
+                        <p class="text-xs text-slate-400">
+                            Wybierz swój system lub uruchom <code>./install.sh --install-tor</code>, aby pobrać i skonfigurować pakiet Tor + Privoxy jako darmowy lokalny VPN:
+                        </p>
+                        <div class="space-y-2 text-xs font-mono">
+                            <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="text-teal-400 font-bold mb-1">🐧 Linux (Ubuntu / Debian / Raspberry Pi):</div>
+                                <code>sudo apt-get install -y tor privoxy && npx playwright install chromium</code>
+                            </div>
+                            <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="text-sky-400 font-bold mb-1">🍎 macOS (Homebrew):</div>
+                                <code>brew install tor privoxy && npx playwright install chromium</code>
+                            </div>
+                            <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="text-purple-400 font-bold mb-1">🪟 Windows 10/11 (PowerShell / Winget):</div>
+                                <code>winget install -e --id TorProject.TorBrowser && npx playwright install chromium</code>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-lg bg-purple-950/30 border border-purple-500/40 text-xs">
+                            <div class="font-bold text-purple-300 mb-1">🎭 Podgląd wygenerowanych nagłówków dla kolejnego połączenia:</div>
+                            <pre id="rotatedHeadersJsonBox" class="text-[11px] font-mono text-slate-300 whitespace-pre-wrap">{{ current_headers|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: _MCP SERVER & USER QUOTA MANAGEMENT (5H, 7D, NULL/LIMITLESS) -->
+            <div id="tab-mcp" class="tab-panel hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-5 rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                        <h3 class="text-sm font-bold text-white mb-2">🔑 Symfony Form: Utwórz Usera & Klucz /_mcp (5h / 7d / Limitless)</h3>
+                        <p class="text-xs text-slate-400 mb-3">
+                            Nadaj dostęp do sterowania z telefonu przez standard <code>/_mcp</code> z kontyngentem na 5 godzin, 7 dni lub <code>null</code> (Limitless):
+                        </p>
+                        {{ form_start(mcpForm, {'attr': {'class': 'space-y-2.5'}}) }}
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ mcpForm.username.vars.label }}</label>
+                                {{ form_widget(mcpForm.username) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ mcpForm.label.vars.label }}</label>
+                                {{ form_widget(mcpForm.label) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ mcpForm.quota_tier.vars.label }}</label>
+                                {{ form_widget(mcpForm.quota_tier) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ mcpForm.role.vars.label }}</label>
+                                {{ form_widget(mcpForm.role) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ mcpForm.password.vars.label }}</label>
+                                {{ form_widget(mcpForm.password) }}
+                            </div>
+                            <div class="pt-2">
+                                {{ form_widget(mcpForm.submit) }}
+                            </div>
+                        {{ form_end(mcpForm) }}
+                    </div>
+
+                    <div class="lg:col-span-7 rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white">📱 Aktywne Klucze /_mcp & Konsola Testowa AI z Telefonu</h3>
+                            <button onclick="testMcpAnalyzeToday()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white">
+                                🤖 Wywołaj /_mcp: Analiza Dzisiejszego Dnia
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-[210px]">
+                            <table class="w-full text-left text-xs">
+                                <thead class="text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="p-2">Użytkownik</th>
+                                        <th class="p-2">Klucz Tokena (_mcp)</th>
+                                        <th class="p-2">Kontyngent</th>
+                                        <th class="p-2">Wygasa</th>
+                                        <th class="p-2">Zużycie</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mcpTokensTableBody" class="divide-y divide-slate-800/60"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                            <div class="text-xs font-bold text-teal-400 mb-1">Odpowiedź serwera <code>POST /_mcp</code> (JSON-RPC 2.0):</div>
+                            <pre id="mcpLiveOutputBox" class="text-[11px] font-mono text-slate-300 max-h-40 overflow-y-auto whitespace-pre-wrap">Kliknij "Wywołaj /_mcp: Analiza Dzisiejszego Dnia", aby przetestować token MCP...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: OFFICIAL TRACKER LISTS, DAILY DEVICE STATS & BACKUP (.TXT / .TAR.GZ) -->
+            <div id="tab-lists" class="tab-panel hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-6 rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+                        <h3 class="text-sm font-bold text-white">📥 Pobierz Oficjalne Listy Anti-Tracker & Anti-Spyware</h3>
+                        <p class="text-xs text-slate-400">
+                            Listy są indeksowane bezpośrednio do PostgreSQL / SQLite WAL oraz Redis O(1) Cache:
+                        </p>
+                        <button onclick="syncTrackerFeed('adguard_cname_trackers')" class="w-full text-left px-4 py-2.5 rounded-xl bg-sky-600/20 border border-sky-500/40 hover:bg-sky-600/30 text-xs font-bold text-sky-200">
+                            📥 Pobierz AdGuard CNAME & Smart TV Disguised Trackers
+                        </button>
+                        <button onclick="syncTrackerFeed('urlhaus_malware')" class="w-full text-left px-4 py-2.5 rounded-xl bg-rose-600/20 border border-rose-500/40 hover:bg-rose-600/30 text-xs font-bold text-rose-200">
+                            📥 Pobierz Abuse.ch URLhaus (Malware APIs, Botnet & Spyware Servers)
+                        </button>
+                        <button onclick="syncTrackerFeed('stevenblack_hosts')" class="w-full text-left px-4 py-2.5 rounded-xl bg-teal-600/20 border border-teal-500/40 hover:bg-teal-600/30 text-xs font-bold text-teal-200">
+                            📥 Pobierz StevenBlack Unified Hosts (Globalne Trackery & Adware)
+                        </button>
+                    </div>
+
+                    <div class="lg:col-span-6 rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+                        <h3 class="text-sm font-bold text-white">💾 Eksport Konfiguracji i Reguł (.TXT oraz .TAR.GZ)</h3>
+                        <p class="text-xs text-slate-400">
+                            Zrób pełny backup reguł blokowania i profili urządzeń, aby uruchomić system na innym komputerze lub Raspberry Pi:
+                        </p>
+                        <div class="flex gap-3 pt-2">
+                            <a href="/api/export/txt" download class="px-4 py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:brightness-110">
+                                📄 Pobierz Backup .TXT
+                            </a>
+                            <a href="/api/export/targz" download class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs hover:brightness-110">
+                                📦 Pobierz Archiwum .TAR.GZ
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: SYMFONY FORM FOR NODEMCU REPEATER & HOST INTERFACES (ETH0/WLAN0) -->
+            <div id="tab-repeater" class="tab-panel hidden">
+                <div class="max-w-2xl rounded-xl bg-slate-950/90 border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-2">📡 Symfony Form: Konfiguracja NodeMCU v3.4 Repeater & Karty Sieciowej</h3>
+                    <p class="text-xs text-slate-400 mb-4">
+                        Skonfiguruj wzmocnienie sygnału domowej sieci Wi-Fi oraz wybierz interfejsy nasłuchiwania pakietów (`nodemcu_wifi`, `eth0`, `wlan0`):
+                    </p>
+                    {{ form_start(repeaterForm, {'attr': {'class': 'space-y-3'}}) }}
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">{{ repeaterForm.interface_mode.vars.label }}</label>
+                            {{ form_widget(repeaterForm.interface_mode) }}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ repeaterForm.ssid.vars.label }}</label>
+                                {{ form_widget(repeaterForm.ssid) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ repeaterForm.password.vars.label }}</label>
+                                {{ form_widget(repeaterForm.password) }}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ repeaterForm.ap_ssid.vars.label }}</label>
+                                {{ form_widget(repeaterForm.ap_ssid) }}
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-300 mb-1">{{ repeaterForm.ap_password.vars.label }}</label>
+                                {{ form_widget(repeaterForm.ap_password) }}
+                            </div>
+                        </div>
+                        <div class="pt-2">
+                            {{ form_widget(repeaterForm.submit) }}
+                        </div>
+                    {{ form_end(repeaterForm) }}
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 border border-teal-400 px-4 py-3 text-xs text-white shadow-2xl"></div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    // -------------------------------------------------------------------------
+    // 1. GLOBAL STATE & LEAFLET LIVE GEOLOCATION MAP
+    // -------------------------------------------------------------------------
+    let selectedDevice = 'all';
+    let dashboardData = { devices: [], connections: [], arcs: [], countries: [], rules: [], mcp_tokens: [], home: { lat: 52.2297, lon: 21.0122 } };
+    let leafletMap = null;
+    let leafletLayerGroup = null;
+
+    function showToast(msg) {
+        const el = document.getElementById('toastNotification');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function initLeafletMap() {
+        leafletMap = L.map('leafletMapContainer', {
+            center: [34.0, 18.0],
+            zoom: 2,
+            minZoom: 2,
+            worldCopyJump: true
+        });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap • IP2Location DB11 • Symfony 8.2 Security Center'
+        }).addTo(leafletMap);
+        leafletLayerGroup = L.layerGroup().addTo(leafletMap);
+    }
+
+    function updateLeafletMap() {
+        if (!leafletMap || !leafletLayerGroup) return;
+        leafletLayerGroup.clearLayers();
+
+        const home = dashboardData.home || { lat: 52.2297, lon: 21.0122, label: 'Security Center Gateway' };
+        const homeIcon = L.divIcon({
+            className: '',
+            html: `<div style="width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #fff;box-shadow:0 0 12px #38bdf8;"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+        L.marker([home.lat, home.lon], { icon: homeIcon })
+            .bindPopup(`<b>🏠 ${home.label}</b><br>NodeMCU v3.4 + eth0/wlan0`)
+            .addTo(leafletLayerGroup);
+
+        for (const arc of (dashboardData.arcs || [])) {
+            const isBlocked = arc.action === 'BLOCKED';
+            const isSpy = arc.category === 'SAMSUNG_ACR' || arc.category === 'CHINA_TELEMETRY';
+            const color = isBlocked ? '#f43f5e' : (isSpy ? '#f59e0b' : (arc.category === 'API' ? '#a855f7' : '#00f5d4'));
+
+            // Draw polyline from Home Router to Destination Server (IP2Location DB11)
+            L.polyline([[arc.src_lat, arc.src_lon], [arc.dst_lat, arc.dst_lon]], {
+                color: color,
+                weight: isBlocked ? 2.5 : 2.0,
+                opacity: 0.85,
+                dashArray: isBlocked ? '6, 4' : null
+            }).addTo(leafletLayerGroup);
+
+            const dstIcon = L.divIcon({
+                className: '',
+                html: `<div style="width:12px;height:12px;border-radius:50%;background:${color};border:2px solid #0f172a;box-shadow:0 0 10px ${color};"></div>`,
+                iconSize: [12, 12],
+                iconAnchor: [6, 6]
+            });
+
+            const popupHtml = `
+                <div style="font-size:12px; line-height:1.4; min-width:210px;">
+                    <div style="font-weight:700; color:${color}; margin-bottom:4px;">
+                        ${arc.flag} ${arc.country} • ${arc.city}
+                    </div>
+                    <div><b>Domena:</b> <code>${arc.domain}</code></div>
+                    <div><b>Serwer IP:</b> <code>${arc.dst_ip}</code></div>
+                    <div><b>Urządzenie:</b> <code>${arc.device_ip}</code> (${arc.interface_name})</div>
+                    <div><b>Typ:</b> ${arc.category} (${arc.hits} pakietów)</div>
+                    <div><b>Status:</b> ${isBlocked ? '🚫 ZABLOKOWANY' : '✅ DOZWOLONY'}</div>
+                    <div style="margin-top:8px; display:flex; gap:6px;">
+                        <button onclick="quickBlock('${arc.device_ip}', '${arc.domain}', '${arc.category}')"
+                                style="background:#e11d48;color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">
+                            🚫 Blokuj dla ${arc.device_ip}
+                        </button>
+                        <button onclick="quickBlock('any', '${arc.domain}', '${arc.category}')"
+                                style="background:#334155;color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;">
+                            🌐 Blokuj wszystkim
+                        </button>
+                    </div>
+                </div>
+            `;
+            L.marker([arc.dst_lat, arc.dst_lon], { icon: dstIcon })
+                .bindPopup(popupHtml)
+                .addTo(leafletLayerGroup);
+        }
+    }
+
+    function toggleMapMode(mode) {
+        const leafletBox = document.getElementById('leafletMapContainer');
+        const globeBox = document.getElementById('globeMapContainer');
+        const btnL = document.getElementById('btnViewLeaflet');
+        const btnG = document.getElementById('btnViewGlobe');
+        if (mode === 'leaflet') {
+            leafletBox.classList.remove('hidden');
+            globeBox.classList.add('hidden');
+            btnL.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500 text-slate-950';
+            btnG.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+            setTimeout(() => leafletMap && leafletMap.invalidateSize(), 50);
+        } else {
+            leafletBox.classList.add('hidden');
+            globeBox.classList.remove('hidden');
+            btnG.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500 text-slate-950';
+            btnL.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+            resizeGlobe();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. REACT 18 COMPONENT: ANTI-SPYWARE & SMART-TV TELEMETRY SHIELD RADAR
+    // -------------------------------------------------------------------------
+    function renderReactPrivacyRadar() {
+        const rootEl = document.getElementById('react-privacy-radar');
+        if (!rootEl || typeof React === 'undefined' || typeof ReactDOM === 'undefined') return;
+
+        const conns = dashboardData.connections || [];
+        const samsungHits = conns.filter(c => c.category === 'SAMSUNG_ACR').length;
+        const chinaHits = conns.filter(c => c.category === 'CHINA_TELEMETRY').length;
+        const blockedHits = conns.filter(c => c.action === 'BLOCKED').length;
+
+        const e = React.createElement;
+        const Component = () => e('div', { className: 'rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/30 border border-rose-500/30 p-4 shadow-xl' }, [
+            e('div', { key: 'hdr', className: 'flex items-center justify-between mb-2' }, [
+                e('span', { key: 't', className: 'text-xs font-bold text-rose-300 uppercase tracking-wider' }, '🛡️ Anti-Spy & Smart TV Shield (React UX)'),
+                e('span', { key: 'b', className: 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold' }, 'ACTIVE')
+            ]),
+            e('p', { key: 'desc', className: 'text-[11px] text-slate-400 mb-3' },
+                'Ochrona przed telemetrią Samsung Smart TV (ACR), chińskimi chmurami IoT (Aliyun/ByteDance) i trackerami:'
+            ),
+            e('div', { key: 'grid', className: 'grid grid-cols-3 gap-2 text-center mb-3' }, [
+                e('div', { key: 's1', className: 'p-2 rounded-xl bg-slate-950/80 border border-slate-800' }, [
+                    e('div', { key: 'v', className: 'text-base font-extrabold text-amber-400' }, samsungHits),
+                    e('div', { key: 'l', className: 'text-[10px] text-slate-400' }, 'Samsung TV ACR')
+                ]),
+                e('div', { key: 's2', className: 'p-2 rounded-xl bg-slate-950/80 border border-slate-800' }, [
+                    e('div', { key: 'v', className: 'text-base font-extrabold text-rose-400' }, chinaHits),
+                    e('div', { key: 'l', className: 'text-[10px] text-slate-400' }, 'Chiny / Spy API')
+                ]),
+                e('div', { key: 's3', className: 'p-2 rounded-xl bg-slate-950/80 border border-slate-800' }, [
+                    e('div', { key: 'v', className: 'text-base font-extrabold text-emerald-400' }, blockedHits),
+                    e('div', { key: 'l', className: 'text-[10px] text-slate-400' }, 'Zablokowano')
+                ])
+            ]),
+            e('button', {
+                key: 'btn',
+                onClick: () => quickBlock('192.168.4.4', 'samsungcloudsolution.com', 'SAMSUNG_ACR'),
+                className: 'w-full rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 py-2 text-xs font-bold text-rose-200 transition'
+            }, '📺 Odreż Telemetrię Samsung Smart TV (192.168.4.4)')
+        ]);
+
+        if (!window._reactRadarRoot) {
+            window._reactRadarRoot = ReactDOM.createRoot(rootEl);
+        }
+        window._reactRadarRoot.render(e(Component));
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. DASHBOARD DATA FETCH & RENDERING
+    // -------------------------------------------------------------------------
+    async function fetchDashboard() {
+        try {
+            const res = await fetch(`/api/dashboard?device=${encodeURIComponent(selectedDevice)}`);
+            dashboardData = await res.json();
+            document.getElementById('headerTrackerCount').textContent = (dashboardData.engine && dashboardData.engine.cached_trackers) || 0;
+            renderDevices();
+            renderCountries();
+            renderHistoryTable();
+            renderRulesTable();
+            renderMcpTokensTable();
+            updateLeafletMap();
+            renderReactPrivacyRadar();
+        } catch (err) {
+            console.error('Dashboard fetch error:', err);
+        }
+    }
+
+    function selectDevice(ip) {
+        selectedDevice = ip;
+        document.getElementById('activeFilterBadge').textContent =
+            ip === 'all' ? 'Widok: Wszystkie urządzenia (NodeMCU + eth0/wlan0)' : `Widok urządzenia: ${ip}`;
+        fetchDashboard();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            const active = btn.getAttribute('data-tab') === tabId;
+            btn.className = active
+                ? 'tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-400'
+                : 'tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('hidden', p.id !== tabId);
+            p.classList.toggle('block', p.id === tabId);
+        });
+    }
+
+    function renderDevices() {
+        const box = document.getElementById('deviceCardsContainer');
+        const devs = dashboardData.devices || [];
+        box.innerHTML = devs.map(d => {
+            const active = selectedDevice === d.ip;
+            const blocked = Number(d.is_blocked) === 1;
+            return `
+                <div onclick="selectDevice('${d.ip}')"
+                     class="p-3 rounded-xl border transition cursor-pointer ${active ? 'bg-teal-500/10 border-teal-400' : (blocked ? 'bg-rose-950/30 border-rose-500/50' : 'bg-slate-950/80 border-slate-800 hover:border-slate-700')}">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-white">${blocked ? '🚫' : '🖥️'} ${d.alias}</span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">${d.ip}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 mb-2">
+                        <span>Interfejs: <strong class="text-slate-200">${d.interface_name}</strong></span>
+                        <span>MAC: ${d.mac}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-2 text-[10px]">
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-teal-300 font-semibold">${d.unique_domains || 0} stron</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">${d.total_connections || 0} wizyt</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">${d.spyware_attempts || 0} prób szpiegowania</span>
+                    </div>
+                    <div class="flex gap-1.5" onclick="event.stopPropagation();">
+                        ${blocked
+                            ? `<button onclick="toggleDeviceBlock('${d.ip}', false)" class="px-2.5 py-1 rounded bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-[10px] font-bold">✅ Odblokuj</button>`
+                            : `<button onclick="toggleDeviceBlock('${d.ip}', true)" class="px-2.5 py-1 rounded bg-rose-600/30 border border-rose-500/40 text-rose-200 text-[10px] font-bold">🚫 Odreż urządzenie</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderCountries() {
+        const box = document.getElementById('countryListContainer');
+        const list = dashboardData.countries || [];
+        document.getElementById('countriesCountBadge').textContent = `${list.length} państw`;
+        const maxHits = Math.max(...list.map(c => Number(c.hits)), 1);
+        box.innerHTML = list.map(c => {
+            const pct = Math.round((Number(c.hits) / maxHits) * 100);
+            const isAlert = c.country_code === 'CN' || c.country_code === 'KR';
+            return `
+                <div class="p-2.5 rounded-xl bg-slate-950/80 border ${isAlert ? 'border-rose-500/40' : 'border-slate-800'} text-xs">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold">${c.flag} ${c.country} <span class="text-slate-500">(${c.country_code})</span></span>
+                        <span class="text-teal-400 font-mono font-bold">${c.hits} poł.</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded overflow-hidden">
+                        <div class="h-full ${isAlert ? 'bg-rose-500' : 'bg-gradient-to-r from-teal-400 to-sky-400'}" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderHistoryTable() {
+        const tbody = document.getElementById('historyTableBody');
+        const q = (document.getElementById('historySearchInput').value || '').toLowerCase();
+        const cat = document.getElementById('historyCategoryFilter').value;
+
+        const rows = (dashboardData.connections || []).filter(c => {
+            if (cat === 'BLOCKED' && c.action !== 'BLOCKED') return false;
+            if (cat !== 'ALL' && cat !== 'BLOCKED' && c.category !== cat) return false;
+            if (!q) return true;
+            return (
+                (c.domain || '').toLowerCase().includes(q) ||
+                (c.url || '').toLowerCase().includes(q) ||
+                (c.payload_snippet || '').toLowerCase().includes(q) ||
+                (c.country || '').toLowerCase().includes(q) ||
+                (c.device_ip || '').toLowerCase().includes(q)
+            );
+        });
+
+        tbody.innerHTML = rows.map(c => {
+            const blocked = c.action === 'BLOCKED';
+            const badgeColor = c.category === 'SAMSUNG_ACR' || c.category === 'CHINA_TELEMETRY'
+                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                : (c.category === 'API' ? 'bg-purple-500/20 text-purple-300' : 'bg-teal-500/20 text-teal-300');
+
+            return `
+                <tr class="${blocked ? 'bg-rose-950/20' : 'hover:bg-slate-800/40'}">
+                    <td class="p-2.5 font-mono text-[11px]">
+                        <div>${c.timestamp}</div>
+                        <div class="text-[10px] text-sky-400">${c.interface_name}</div>
+                    </td>
+                    <td class="p-2.5">
+                        <span onclick="selectDevice('${c.device_ip}')" class="cursor-pointer font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 hover:bg-slate-700">${c.device_ip}</span>
+                    </td>
+                    <td class="p-2.5">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeColor}">${c.category}</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] max-w-[230px] truncate" title="${c.url}">
+                        <div class="font-bold text-white">${c.domain}</div>
+                        <div class="text-slate-400 truncate">${c.url}</div>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-amber-200/90 max-w-[310px] truncate" title="${(c.payload_snippet || '').replace(/"/g, '&quot;')}">
+                        ${c.payload_snippet || 'TLS Encrypted Stream'}
+                    </td>
+                    <td class="p-2.5 text-xs">
+                        ${c.flag} ${c.country} <span class="text-slate-400">(${c.city})</span>
+                        <div class="text-[10px] font-mono text-slate-500">${c.dst_ip}:${c.dst_port}</div>
+                    </td>
+                    <td class="p-2.5">
+                        ${blocked
+                            ? '<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 text-[10px] font-bold">BLOCKED</span>'
+                            : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">ALLOWED</span>'
+                        }
+                    </td>
+                    <td class="p-2.5">
+                        <button onclick="quickBlock('${c.device_ip}', '${c.domain}', '${c.category}')"
+                                class="px-2.5 py-1 rounded bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white text-[10px] font-bold transition">
+                            🚫 Blokuj
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function renderRulesTable() {
+        const tbody = document.getElementById('rulesTableBody');
+        const rules = dashboardData.rules || [];
+        tbody.innerHTML = rules.map(r => `
+            <tr>
+                <td class="p-2 font-mono text-sky-300">${r.device_ip}</td>
+                <td class="p-2 font-bold text-white">${r.domain}</td>
+                <td class="p-2"><span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">${r.category}</span></td>
+                <td class="p-2 font-mono text-slate-400">${r.resolved_ips}</td>
+                <td class="p-2">
+                    <button onclick="unblockRule(${r.id})" class="px-2 py-1 rounded bg-emerald-600/25 text-emerald-300 text-[10px] font-bold">
+                        ✅ Odblokuj
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderMcpTokensTable() {
+        const tbody = document.getElementById('mcpTokensTableBody');
+        const tokens = dashboardData.mcp_tokens || [];
+        tbody.innerHTML = tokens.map(t => `
+            <tr>
+                <td class="p-2 font-bold text-white">${t.username}<div class="text-[10px] text-slate-400">${t.label}</div></td>
+                <td class="p-2 font-mono text-teal-300 text-[11px]">${t.token_key}</td>
+                <td class="p-2"><span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold text-[10px]">${(t.quota_tier || '').toUpperCase()}</span></td>
+                <td class="p-2 font-mono text-[11px] text-slate-300">${t.expires_at || '♾️ LIMITLESS (null)'}</td>
+                <td class="p-2 font-mono text-[11px]">${t.used_requests} / ${t.max_requests || '∞'}</td>
+            </tr>
+        `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. API ACTIONS (BLOCKING, ANONYMIZER ROTATION, _MCP CALLS)
+    // -------------------------------------------------------------------------
+    async function quickBlock(deviceIp, domain, category = 'TRACKER') {
+        showToast(`⏳ Blokowanie ${domain} dla ${deviceIp}...`);
+        const res = await fetch('/api/block-domain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_ip: deviceIp, domain, category })
+        });
+        const data = await res.json();
+        if (data.ok) {
+            showToast(`🚫 Zablokowano ${domain} dla ${deviceIp}!`);
+            fetchDashboard();
+        }
+    }
+
+    async function toggleDeviceBlock(deviceIp, block) {
+        await fetch('/api/toggle-device-block', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_ip: deviceIp, block })
+        });
+        showToast(block ? `🚫 Odcięto urządzenie ${deviceIp}` : `✅ Odblokowano urządzenie ${deviceIp}`);
+        fetchDashboard();
+    }
+
+    async function unblockRule(id) {
+        await fetch('/api/unblock-rule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+        showToast('✅ Zaktualizowano reguły Firewall ACL.');
+        fetchDashboard();
+    }
+
+    async function rotateBrowserHeaders() {
+        const res = await fetch('/api/anonymizer/rotate', { method: 'POST', body: '{}' });
+        const data = await res.json();
+        if (data.ok && data.headers) {
+            document.getElementById('activeMaskedUaBox').textContent = data.headers['User-Agent'];
+            document.getElementById('activeMaskedHopBox').textContent = `${data.headers['X-Proxy-Hop']} • ${data.headers['X-Circuit-ID']}`;
+            document.getElementById('rotatedHeadersJsonBox').textContent = JSON.stringify(data.headers, null, 2);
+            showToast(`🎭 Nowa tożsamość: ${data.headers.profile}`);
+        }
+    }
+
+    async function triggerProbe() {
+        const device_ip = document.getElementById('probeDeviceIp').value.trim();
+        const url = document.getElementById('probeUrl').value.trim();
+        const res = await fetch('/api/probe-traffic', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_ip, url })
+        });
+        const data = await res.json();
+        if (data.ok) {
+            showToast(`🌍 ${data.domain} -> ${data.geo.flag} ${data.geo.country} (${data.action})`);
+            fetchDashboard();
+            if (leafletMap && data.geo) {
+                leafletMap.flyTo([data.geo.lat, data.geo.lon], 4, { duration: 1.2 });
+            }
+        }
+    }
+
+    async function testMcpAnalyzeToday() {
+        const tokens = dashboardData.mcp_tokens || [];
+        const tokenKey = tokens.length ? tokens[0].token_key : '';
+        const box = document.getElementById('mcpLiveOutputBox');
+        box.textContent = '⏳ Wywoływanie POST /_mcp (tool: analyze_today)...';
+        const res = await fetch('/_mcp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${tokenKey}`
+            },
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'tools/call',
+                params: { name: 'analyze_today', arguments: {} }
+            })
+        });
+        const data = await res.json();
+        box.textContent = JSON.stringify(data, null, 2);
+        showToast('🤖 Otrzymano raport dzienny z serwera /_mcp!');
+        fetchDashboard();
+    }
+
+    async function syncTrackerFeed(feed) {
+        showToast(`⏳ Pobieranie oficjalnej listy ${feed}...`);
+        const res = await fetch('/api/blocklist/sync-feed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ feed })
+        });
+        const data = await res.json();
+        if (data.ok) {
+            showToast(`✅ Zaimportowano ${data.imported_count} domen! Łącznie: ${data.total_cached_domains}`);
+            fetchDashboard();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. 3D EARTH GLOBE ENGINE (SECONDARY VIEW)
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('globeCanvas');
+    const ctx = canvas.getContext('2d');
+    let globeRotLon = -20, globeRotLat = -25;
+
+    function resizeGlobe() {
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0) return;
+        canvas.width = rect.width * window.devicePixelRatio;
+        canvas.height = rect.height * window.devicePixelRatio;
+        ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+
+    function project3D(lat, lon, r, alt = 1.0) {
+        const phi = (lat * Math.PI) / 180;
+        const lam = ((lon + globeRotLon) * Math.PI) / 180;
+        const tilt = (globeRotLat * Math.PI) / 180;
+        const rad = r * alt;
+        const x = rad * Math.cos(phi) * Math.sin(lam);
+        const y0 = -rad * Math.sin(phi);
+        const z0 = rad * Math.cos(phi) * Math.cos(lam);
+        return {
+            x,
+            y: y0 * Math.cos(tilt) - z0 * Math.sin(tilt),
+            z: y0 * Math.sin(tilt) + z0 * Math.cos(tilt)
+        };
+    }
+
+    function drawGlobeLoop() {
+        globeRotLon -= 0.15;
+        if (canvas && !canvas.parentElement.classList.contains('hidden')) {
+            const w = canvas.width / window.devicePixelRatio;
+            const h = canvas.height / window.devicePixelRatio;
+            const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.38;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#091933';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.stroke();
+
+            for (const arc of (dashboardData.arcs || [])) {
+                const p1 = project3D(arc.src_lat, arc.src_lon, r, 1.01);
+                const p2 = project3D(arc.dst_lat, arc.dst_lon, r, 1.01);
+                if (p1.z > 0 && p2.z > 0) {
+                    ctx.strokeStyle = arc.action === 'BLOCKED' ? '#f43f5e' : '#00f5d4';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + p1.x, cy + p1.y);
+                    ctx.quadraticCurveTo(cx, cy - r * 0.4, cx + p2.x, cy + p2.y);
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(drawGlobeLoop);
+    }
+
+    // Initialize Leaflet Map, 3D Globe, and Live Polling
+    document.addEventListener('DOMContentLoaded', () => {
+        initLeafletMap();
+        fetchDashboard();
+        drawGlobeLoop();
+        setInterval(fetchDashboard, 4000);
+    });
+</script>
+{% endblock %}

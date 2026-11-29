@@ -1,0 +1,18 @@
+parameters:
+    app.nodemcu_serial_port: '%env(default::NODEMCU_SERIAL_PORT)%'
+    app.nodemcu_tcp_host: '%env(default::NODEMCU_TCP_HOST)%'
+    app.ip2location_ipv4_bin: '%env(default::IP2LOCATION_IPV4_BIN)%'
+    app.ip2location_ipv6_bin: '%env(default::IP2LOCATION_IPV6_BIN)%'
+    app.redis_url: '%env(default::REDIS_URL)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'

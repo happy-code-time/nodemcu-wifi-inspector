@@ -1,8 +1,11 @@
-.venv/
-__pycache__/
+/vendor/
+/var/
+/.venv/
+/__pycache__/
 *.py[cod]
-*$py.class
 traffic_history.db
 *.pcap
 *.log
+/.env
+/.env.local
 .DS_Store

@@ -1,179 +1,185 @@
-# 🌍 NodeMCU v3.4 • Wi-Fi Repeater, Wireshark DPI & 3D Globe Firewall
+# 🛡️ NodeMCU & Host Security Center • Symfony 8.2, PHP 8.5, Leaflet DPI, Anti-Spyware & `/_mcp`
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-00f5d4.svg)](https://opensource.org/licenses/MIT)
-[![Hardware: ESP8266 NodeMCU v3](https://img.shields.io/badge/Hardware-NodeMCU%20v3.4%20(ESP8266)-38bdf8.svg)](https://github.com/happy-code-time/nodemcu-wifi-inspector)
-[![Platform: Raspberry Pi / Linux / Docker](https://img.shields.io/badge/Platform-Raspberry%20Pi%20%7C%20Linux%20%7C%20Docker-a855f7.svg)](https://github.com/happy-code-time/nodemcu-wifi-inspector)
-[![Cache: O(1) Memory + Redis + SQLite WAL](https://img.shields.io/badge/Blocklist%20Cache-O(1)%20%3C0.002ms-10b981.svg)](https://github.com/happy-code-time/nodemcu-wifi-inspector)
+[![Symfony: 8.2](https://img.shields.io/badge/Symfony-8.2%20%2B%20UX%20Icons-00f5d4.svg)](https://symfony.com)
+[![PHP: 8.5](https://img.shields.io/badge/PHP-8.5%20%2B%20Nginx-38bdf8.svg)](https://www.php.net)
+[![Stack: PostgreSQL 16 + pgAdmin + Redis](https://img.shields.io/badge/Data-PostgreSQL%2016%20%7C%20Redis%20%7C%20pgAdmin-a855f7.svg)](https://www.postgresql.org)
+[![Privacy: Tor + Privoxy + Playwright Rotator](https://img.shields.io/badge/Anonymizer-Tor%20%2B%20Privoxy%20%2B%20Header%20Rotator-f43f5e.svg)](https://github.com/happy-code-time/nodemcu-wifi-inspector)
+[![AI Protocol: /_mcp JSON-RPC 2.0](https://img.shields.io/badge/AI%20Control-%2F__mcp%20(5h%20%7C%207d%20%7C%20Limitless)-10b981.svg)](https://github.com/happy-code-time/nodemcu-wifi-inspector)
 
-Turn a **$3 NodeMCU v3.4 (ESP8266EX / ESP-12E)** connected to a **Raspberry Pi, Linux laptop, or Docker host** into a **Wi-Fi Signal Repeater (NAT Router)** with a **Live Wireshark Deep Packet Inspection (DPI) Dashboard**, an **Interactive 3D Earth Globe (`IP2Location DB11`)**, and an **Ultra-Fast `O(1)` Hardware ACL Firewall & Tracker Blocker**.
+An enterprise-grade **Anti-Tracker, Smart-TV Anti-Spyware (Samsung ACR / China Telemetry), Wireshark Deep Packet Inspection (DPI), and Anonymization Security Center** built on **Symfony 8.2, PHP 8.5, 100% Symfony Forms, Tailwind CSS, React 18, Hotwired Stimulus, Symfony UX Icons, PostgreSQL 16, pgAdmin 4, Redis 7, and DDEV / Docker Compose**.
+
+Monitors and protects traffic across both a **$3 NodeMCU v3.4 (ESP8266 Wi-Fi NAT Repeater)** and your host machine's network interfaces (**`eth0` / `wlan0`**).
 
 ---
 
 ## 📸 Screenshots
 
-### 1. Interactive 3D Earth Globe, Connected Devices & Per-Device URL/API Inspector
-![3D Globe & Wireshark DPI Dashboard](docs/screenshots/dashboard-globe-3d.svg)
+### 1. Live Geolocation Map (Leaflet + 3D Globe), Smart-TV Anti-Spyware Radar & Wireshark DPI
+![Security Center Dashboard](docs/screenshots/dashboard-globe-3d.svg)
 
-### 2. Ultra-Fast `O(1)` Tracker Database, Redis/SQLite WAL Cache & `.txt` / `.tar.gz` Backups
+### 2. O(1) Redis/PostgreSQL Tracker Cache, `/_mcp` Mobile Quotas & `.txt` / `.tar.gz` Backups
 ![O(1) Tracker Cache & Portable Backup System](docs/screenshots/firewall-tracker-cache.svg)
 
 ---
 
-## ✨ Key Features
+## ✨ Key Capabilities
 
-* **📡 Wi-Fi Signal Repeater (160 MHz NAT Router):**
-  Powered by [`martin-ger/esp_wifi_repeater`](https://github.com/martin-ger/esp_wifi_repeater) firmware (`firmware/0x00000.bin` & `firmware/0x02000.bin`). Extends your existing 2.4 GHz Wi-Fi coverage to another part of your home or office while providing full NAPT routing, DHCP, and packet filtering.
-* **🦈 Live "Mini-Wireshark" Deep Packet Inspection (DPI):**
-  Streams live `PCAP` frames (`monitor on 8888`) from the NodeMCU and decodes in real time:
-  * **DNS Queries (`UDP 53`)** – every domain queried by any connected client.
-  * **HTTPS TLS SNI (`TCP 443`)** – extracts the exact domain from encrypted TLS `ClientHello` handshakes.
-  * **HTTP URLs & REST API Endpoints (`TCP 80/8080`)** – captures full HTTP methods (`GET`, `POST`, `PUT`) and API paths (`/api/v1/...`, `/graphql`).
-  * **QUIC / HTTP3 (`UDP 443`)** – correlates UDP streams with recent DNS resolutions.
-* **🌍 Offline IP Geolocation & 3D Earth Globe (`IP2Location DB11`):**
-  Resolves destination server IPs offline in microseconds using `IP2LOCATION-LITE-DB11.BIN` (`IPv4` & `IPv6`) into **Country, Flag, Region, City, Latitude, and Longitude**, drawing live 3D elevated arcs from your repeater to servers around the world.
-* **🚫 Per-Device Domain/API Blocking & Automatic Hardware Bans:**
-  * Block a specific website or API **only for one specific device** (e.g., block `tiktok.com` on `192.168.4.2` while keeping it open for `192.168.4.3`), or cut off an entire device from the internet with one click.
-  * **Auto-Enforce Watchdog:** As soon as the NodeMCU is powered on or a client attempts to reach a banned tracker/domain, the engine pushes hardware Cisco-style `acl from_sta IP <device_ip> <target_ip> deny_monitor` rules directly to the microcontroller.
-* **⚡ Raspberry Pi Ready (`O(1)` Memory + SQLite WAL + Optional Redis Docker Cache):**
-  * On startup, verifies `blocklists/default_trackers.txt` via SHA-256 and warms up an in-memory `O(1)` suffix set (`< 0.002 ms` per lookup, `< 35 MB RAM`).
-  * One-click downloader for public threat & tracker feeds (**AdGuard CNAME Trackers**, **Abuse.ch URLhaus Malware APIs**, **StevenBlack Hosts**).
-* **💾 Portable `.txt` & `.tar.gz` Backup / Restore:**
-  Export all device profiles, per-device ACL bans, and custom blocklists to a plain `.txt` file or a compressed `.tar.gz` bundle to migrate your setup to another Raspberry Pi or PC in seconds.
+1. **🗺️ First-View Interactive Leaflet Live Map (+ 3D Earth Globe):**
+   * Visualizes every active network connection in real time using offline **`IP2LOCATION-LITE-DB11.BIN` (`IPv4` & `IPv6`)** binaries.
+   * Color-coded polylines and markers show **Blocked Spyware/Smart TV/China Telemetry (Red)**, **REST API Calls (Purple)**, and **HTTPS/WWW Traffic (Cyan)**.
+   * Click any marker on the Leaflet map to inspect the server IP, city, client device, and **block the domain/API for that device with one click**.
+2. **📺 Anti-Spyware & Smart-TV Shield (Samsung ACR, LG, Xiaomi, Chinese Cloud Telemetry):**
+   * Automatically intercepts and blocks Smart TV Automatic Content Recognition (`acr0.samsungcloudsolution.com`, `config.samsungads.com`) and unauthorized Chinese telemetry endpoints (`log.byteoversea.com`, `aliyuncs.com`, `miui.com`).
+   * Includes a live **React 18 UX Privacy Radar** showing intercepted spyware attempts per category.
+3. **🦈 Wireshark-Style DPI Inspector (`ROLE_ADMIN`) Across `nodemcu_wifi`, `eth0` & `wlan0`:**
+   * Inspects live packets from the NodeMCU PCAP stream (`:8888`) and local host interfaces (`eth0`, `wlan0`).
+   * Admin users (`ROLE_ADMIN`) see full URL paths, HTTP methods (`GET`/`POST`), request payload snippets, TLS `ClientHello` SNI hostnames, and daily website visit statistics grouped by device.
+4. **🧅 Tor + Privoxy Free VPN & Perplexity/Playwright Dynamic Header Rotator:**
+   * Cross-platform auto-installer (`Linux`, `macOS`, `Windows`) for **Tor (`socks5://127.0.0.1:9050`)** and **Privoxy (`http://127.0.0.1:8118`)**.
+   * Dynamically rotates HTTP browser fingerprint headers (`User-Agent`, `Sec-CH-UA`, `Sec-GPC`, `DNT`) on every connection using **Perplexity AI Crawler / Playwright Stealth Headless Chromium / Tor Firefox ESR** profiles.
+5. **🤖 Built-in `/_mcp` Server with Admin-Controlled Quotas (`5h`, `7d`, `null` = Limitless):**
+   * Admin creates users via Symfony Forms and issues `/_mcp` tokens with **`5h` (5 hours)**, **`7d` (7 days)**, or **`null` (`limitless`)** quotas.
+   * Control your entire home network from your smartphone AI assistant: request today's security analysis (`analyze_today`), block any domain/API (`block_domain`), cut off a device (`block_device`), rotate Tor/Playwright headers (`rotate_anonymizer`), or geolocate IPs (`lookup_ip2location`).
+6. **📋 100% Standard Symfony 8.2 Forms:**
+   * `LoginFormType`, `BlockRuleFormType`, `McpUserTokenFormType`, `AnonymizerConfigFormType`, and `RepeaterConfigFormType` with CSRF protection and validation.
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Clients["📱 Connected Wi-Fi Clients"]
-        C1["Smartphone (192.168.4.2)"]
-        C2["Laptop (192.168.4.3)"]
-        C3["Smart TV (192.168.4.4)"]
+flowchart TB
+    subgraph Devices["📱 Monitored Devices & Interfaces"]
+        TV["Samsung Smart TV (192.168.4.4)"]
+        PH["Smartphone Wi-Fi (192.168.4.2)"]
+        ETH["Linux/Mac/Win Host (eth0 / wlan0)"]
     end
 
-    subgraph NodeMCU["🔌 NodeMCU v3.4 (ESP8266 @ 160MHz)"]
-        AP["SoftAP + DHCP + NAT"]
-        ACL["Hardware Firewall ACL\n(allow_monitor / deny_monitor)"]
-        PCAP["Live PCAP Stream (:8888)\n& CLI Console (:7777 / ttyUSB0)"]
+    subgraph Hardware["🔌 NodeMCU v3.4 + Host NICs"]
+        MCU["NodeMCU v3.4 NAT Repeater\n(/dev/ttyUSB0 + PCAP :8888 + ACL)"]
+        NIC["Host Socket Sniffer\n(eth0 / wlan0)"]
     end
 
-    subgraph Host["🍓 Raspberry Pi / Linux / Docker Host"]
-        DPI["Python DPI Sniffer\n(DNS + TLS SNI + HTTP/API)"]
-        CACHE["O(1) FastBlocklistEngine\n(RAM Set + Redis + SQLite WAL)"]
-        GEO["Offline IP2Location DB11\n(Country, City, Lat/Lon)"]
-        UI["Flask Web UI & 3D Globe\n(http://localhost:5055)"]
+    subgraph SymfonyApp["🛡️ Symfony 8.2 & PHP 8.5 Security Center"]
+        FORMS["100% Symfony Forms + Security"]
+        GEO["Offline IP2Location DB11\n(IPv4 & IPv6 Binaries)"]
+        ANON["Tor + Privoxy Free VPN\n+ Perplexity/Playwright Header Rotator"]
+        MCP["Built-in /_mcp JSON-RPC 2.0 Server\n(Quotas: 5h | 7d | Limitless)"]
+        UI["Tailwind + React 18 + Stimulus + UX Icons\n+ Leaflet Live Map & 3D Globe"]
     end
 
-    Clients <-->|"2.4 GHz Wi-Fi"| AP
-    AP <--> ACL
-    ACL <-->|"Uplink Wi-Fi"| Internet(("🌐 Internet"))
-    ACL -.->|"Mirrored Frames"| PCAP
-    PCAP <-->|"USB Serial / TCP"| DPI
-    DPI --> CACHE
-    DPI --> GEO
-    CACHE -.->|"Auto-Ban ACL Push"| ACL
-    CACHE <--> UI
-    GEO --> UI
+    subgraph Data["🗄️ Data & Cache Layer (.ddev / Docker Compose)"]
+        PG[("PostgreSQL 16\n+ pgAdmin 4 (:5059)")]
+        RD[("Redis 7 Alpine\nO(1) Blocklist Cache")]
+    end
+
+    Devices <--> Hardware
+    Hardware <--> SymfonyApp
+    SymfonyApp <--> PG
+    SymfonyApp <--> RD
 ```
 
 ---
 
-## 🚀 Quick Start (Human Guide)
+## 🚀 Quick Start (3 Ways to Run)
 
-### Step 1: Flash the NodeMCU v3.4 Board (One-Time Setup)
+### 1. Initial `.env` Configuration
+When running for the first time, `./install.sh` creates `.env` from `.env.example` and lets you set credentials for:
+* **Security Center Admin:** `APP_ADMIN_USERNAME` & `APP_ADMIN_PASSWORD`
+* **PostgreSQL 16:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
+* **pgAdmin 4:** `PGADMIN_DEFAULT_EMAIL` & `PGADMIN_DEFAULT_PASSWORD`
 
-Connect your NodeMCU v3.4 via a data-capable Micro-USB cable (`/dev/ttyUSB0`):
-
+### 2. Mode A: Standalone / Raspberry Pi / Local Host (One Command)
 ```bash
 git clone https://github.com/happy-code-time/nodemcu-wifi-inspector.git
 cd nodemcu-wifi-inspector
-
-python3 -m venv .venv
-./.venv/bin/pip install -r requirements.txt
-
-# Flash the rboot bootloader (0x00000) and esp_wifi_repeater firmware (0x02000)
-./.venv/bin/esptool --port /dev/ttyUSB0 write-flash -fs 4MB -ff 80m -fm dio \
-  0x00000 firmware/0x00000.bin \
-  0x02000 firmware/0x02000.bin
+./install.sh
 ```
+* **Security Center UI:** [http://localhost:5055](http://localhost:5055)
+* **Login Page:** [http://localhost:5055/login](http://localhost:5055/login)
+* **AI MCP Server:** [http://localhost:5055/_mcp](http://localhost:5055/_mcp)
 
-### Step 2: Launch the Application (Native Linux / Raspberry Pi)
-
+### 3. Mode B: DDEV Development Environment (`.ddev`)
 ```bash
-./start.sh
+./install.sh --ddev
+# or directly:
+ddev start
 ```
+* **DDEV URL:** `https://nodemcu-wifi-inspector.ddev.site`
 
-Open your browser at:
-👉 **[http://localhost:5055](http://localhost:5055)**
-
-### Step 3: Or Run with Docker Compose (with Redis `O(1)` Cache)
-
+### 4. Mode C: Full Production Docker Compose (Nginx + PHP 8.5 + PostgreSQL 16 + pgAdmin + Redis + Tor/Privoxy)
 ```bash
-cp .env.example .env
+./install.sh --docker
+# or directly:
+cp -n .env.example .env
 docker compose up -d --build
 ```
+* **Security Center UI:** `http://localhost:5055`
+* **pgAdmin 4 Web Console:** `http://localhost:5059`
 
 ---
 
-## 🛠️ CLI & REST API Examples
+## 🤖 Controlling from Your Phone via `/_mcp` (Model Context Protocol)
 
-### 1. Scan Nearby 2.4 GHz Wi-Fi Networks & Configure Repeater
+Admin can generate tokens with **`5h`**, **`7d`**, or **`limitless` (`null`)** quotas in the **`/_mcp` tab**.
+
+### Example 1: Ask AI for Today's Traffic & Spyware Analysis (`analyze_today`)
 ```bash
-# Scan via NodeMCU antenna
-./.venv/bin/python3 repeater_control.py scan
-
-# Configure uplink Wi-Fi and extended repeater AP (saved permanently to Flash)
-./.venv/bin/python3 repeater_control.py setup \
-  --ssid "Your_Home_WiFi" \
-  --password "Your_Home_Password" \
-  --ap-ssid "Home_Repeater_EXT" \
-  --ap-password "Repeater_Password_123"
-```
-
-### 2. Block a Website or API for a Specific Device Only
-```bash
-# Via CLI:
-./.venv/bin/python3 repeater_control.py block --device 192.168.4.2 --domain tiktok.com
-
-# Via REST API:
-curl -X POST http://localhost:5055/api/block-domain \
+curl -s -X POST http://localhost:5055/_mcp \
+  -H "Authorization: Bearer mcp_admin_limitless_85416b6eb60a8d0b" \
   -H "Content-Type: application/json" \
-  -d '{"device_ip": "192.168.4.2", "domain": "analytics.tiktok.com"}'
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "analyze_today",
+      "arguments": {}
+    }
+  }'
 ```
 
-### 3. Sync Public Tracker & Malware Databases into `O(1)` Cache
+### Example 2: Block a Spyware / Telemetry API for Your Smart TV (`block_domain`)
 ```bash
-# Feeds: "adguard_cname_trackers", "urlhaus_malware", "stevenblack_hosts"
-curl -X POST http://localhost:5055/api/blocklist/sync-feed \
+curl -s -X POST http://localhost:5055/_mcp \
+  -H "Authorization: Bearer mcp_admin_limitless_85416b6eb60a8d0b" \
   -H "Content-Type: application/json" \
-  -d '{"feed": "adguard_cname_trackers"}'
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "block_domain",
+      "arguments": {
+        "device_ip": "192.168.4.4",
+        "domain": "acr0.samsungcloudsolution.com",
+        "category": "SAMSUNG_ACR"
+      }
+    }
+  }'
 ```
 
-### 4. Export & Restore Portable Backups (`.txt` / `.tar.gz`)
+### Example 3: Rotate Tor + Privoxy + Perplexity/Playwright Browser Headers (`rotate_anonymizer`)
 ```bash
-# Download plain-text rules backup
-curl -s http://localhost:5055/api/export/txt -o my-blocklist-rules.txt
-
-# Download full .tar.gz archive (devices + rules + tracker DB)
-curl -s http://localhost:5055/api/export/targz -o nodemcu-backup.tar.gz
-
-# Restore backup on another Raspberry Pi or laptop
-curl -X POST http://localhost:5055/api/import -F "file=@nodemcu-backup.tar.gz"
+curl -s -X POST http://localhost:5055/_mcp \
+  -H "Authorization: Bearer mcp_admin_limitless_85416b6eb60a8d0b" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "rotate_anonymizer",
+      "arguments": {
+        "strategy": "perplexity_ai"
+      }
+    }
+  }'
 ```
 
 ---
 
-## 🤖 AI Agent Support (`AGENTS.md` & `skills/`)
+## 🤖 AI Coding Agents (`AGENTS.md` & `skills/`)
 
-This repository is built AI-First and includes complete self-documentation for autonomous coding agents:
-* **[`AGENTS.md`](AGENTS.md)** – Hardware discovery rules (`1a86:7523` CH340, non-resetting `dtr=False/rts=False` serial handling), flashing instructions, and API specification.
-* **[`skills/nodemcu-wifi-inspector/SKILL.md`](skills/nodemcu-wifi-inspector/SKILL.md)** – Turnkey skill definition ready to be loaded by Antigravity, Claude Code, Cursor, or Codex.
-
----
-
-## 📜 Credits & License
-
-* ESP8266 NAT Router firmware based on [`martin-ger/esp_wifi_repeater`](https://github.com/martin-ger/esp_wifi_repeater) (MIT License).
-* Geolocation powered by [IP2Location LITE DB11](https://lite.ip2location.com).
-* Released under the **MIT License**.
+* **[`AGENTS.md`](AGENTS.md)** – Autonomous instructions for AI agents covering Symfony 8.2 / PHP 8.5 console commands, DDEV/Docker lifecycle, `/_mcp` tools, and NodeMCU hardware serial rules.
+* **[`skills/nodemcu-wifi-inspector/SKILL.md`](skills/nodemcu-wifi-inspector/SKILL.md)** – Ready-to-load skill definition for Antigravity, Claude Code, Cursor, and Codex.

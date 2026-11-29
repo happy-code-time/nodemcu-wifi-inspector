@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Security Center • Symfony 8.2 & PHP 8.5 • Anti-Spyware & _mcp{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            950: '#050811',
+                            900: '#0a1020',
+                            800: '#111c35',
+                            700: '#1e293b',
+                            teal: '#00f5d4',
+                            blue: '#38bdf8',
+                            purple: '#a855f7',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Leaflet.js CSS & JS (First-view interactive global threat map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- React 18 & ReactDOM (Symfony UX React component runtime) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Hotwired Stimulus (Symfony UX Stimulus controllers) -->
+    <script type="module">
+        import { Application, Controller } from "https://unpkg.com/@hotwired/stimulus/dist/stimulus.js";
+        window.Stimulus = Application.start();
+        window.StimulusController = Controller;
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at 18% 12%, #0e1e3d 0%, #050811 70%);
+            color: #e2e8f0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .leaflet-container {
+            background: #060c1a !important;
+            border-radius: 0.75rem;
+        }
+        /* Dark Cyber Filter for Leaflet OpenStreetMap tiles */
+        .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(190deg) brightness(92%) contrast(92%) saturate(130%);
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: #0f172a !important;
+            color: #e2e8f0 !important;
+            border: 1px solid #00f5d4 !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75) !important;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.25); opacity: 0.65; }
+        }
+        .pulse-dot { animation: pulseGlow 2s infinite; }
+    </style>
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-400 selection:text-slate-950">
+    {% block body %}{% endblock %}
+    {% block javascripts %}{% endblock %}
+</body>
+</html>

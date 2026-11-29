@@ -1,29 +1,68 @@
 services:
-  redis-cache:
-    image: redis:7-alpine
-    container_name: nodemcu-redis-cache
+  postgres:
+    image: postgres:16-alpine
+    container_name: nodemcu-sec-postgres
     restart: unless-stopped
-    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nodemcu_security}
+      POSTGRES_USER: ${POSTGRES_USER:-inspector_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeMe_Postgres_2026!}
     ports:
-      - "127.0.0.1:6379:6379"
+      - "${POSTGRES_PORT:-5439}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
 
-  inspector:
-    build: .
-    container_name: nodemcu-wifi-inspector
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: nodemcu-sec-pgadmin
     restart: unless-stopped
     depends_on:
-      - redis-cache
-    ports:
-      - "5055:5055"
+      - postgres
     environment:
-      - PORT=5055
-      - REDIS_URL=redis://redis-cache:6379/0
-      - NODEMCU_SERIAL_PORT=/dev/ttyUSB0
-      - IP2LOCATION_IPV4_BIN=/ip2location/v4/IP2LOCATION-LITE-DB11.BIN
-      - IP2LOCATION_IPV6_BIN=/ip2location/v6/IP2LOCATION-LITE-DB11.IPV6.BIN
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-pgadmin@security-center.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-ChangeMe_PgAdmin_2026!}
+    ports:
+      - "${PGADMIN_LISTEN_PORT:-5059}:80"
+
+  redis:
+    image: redis:7-alpine
+    container_name: nodemcu-sec-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    ports:
+      - "127.0.0.1:6389:6379"
+
+  tor-privoxy:
+    image: dperson/torproxy:latest
+    container_name: nodemcu-sec-tor-privoxy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8118:8118"
+      - "127.0.0.1:9050:9050"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nodemcu-sec-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-inspector_admin}:${POSTGRES_PASSWORD:-ChangeMe_Postgres_2026!}@postgres:5432/${POSTGRES_DB:-nodemcu_security}?serverVersion=16&charset=utf8"
+      REDIS_URL: "redis://redis:6379/0"
+      TOR_SOCKS_PROXY: "socks5://tor-privoxy:9050"
+      PRIVOXY_HTTP_PROXY: "http://tor-privoxy:8118"
+      IP2LOCATION_IPV4_BIN: "/ip2location/v4/IP2LOCATION-LITE-DB11.BIN"
+      IP2LOCATION_IPV6_BIN: "/ip2location/v6/IP2LOCATION-LITE-DB11.IPV6.BIN"
     volumes:
-      - ./data:/data
+      - .:/var/www/html
       - /var/www/html/ip2location:/ip2location:ro
-    devices:
-      - "/dev/ttyUSB0:/dev/ttyUSB0"
-    privileged: false
+    ports:
+      - "5055:80"
+
+volumes:
+  pg_data:

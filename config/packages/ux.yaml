@@ -1,0 +1,8 @@
+twig_component:
+    anonymous_template_directory: 'components/'
+    defaults:
+        App\Twig\Components\: 'components/'
+
+ux_icons:
+    default_icon_attributes:
+        class: 'inline-block w-4 h-4'

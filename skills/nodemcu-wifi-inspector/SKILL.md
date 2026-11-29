@@ -1,82 +1,35 @@
 ---
 name: nodemcu-wifi-inspector
-description: Flash, configure, and operate the NodeMCU v3.4 (ESP8266) Wi-Fi NAT Repeater, Real-Time Wireshark DPI Sniffer, O(1) Tracker/API Firewall ACL Blocker, IP2Location 3D Earth Globe UI, and .txt/.tar.gz backup system on Linux, Raspberry Pi, or Docker.
+description: Install, configure, and operate the Symfony 8.2 & PHP 8.5 NodeMCU & Host Security Center (PostgreSQL 16, pgAdmin, Redis, DDEV, Docker Compose, Leaflet Live Map, Smart-TV/China Anti-Spyware Shield, Tor/Privoxy + Playwright/Perplexity Header Rotator, and /_mcp server with 5h/7d/limitless token quotas).
 ---
 
-# NodeMCU Wi-Fi Inspector Skill
+# NodeMCU & Host Security Center Skill (Symfony 8.2 • PHP 8.5 • `/_mcp`)
 
 Use this skill whenever the user wants to:
-1. Flash or configure a **NodeMCU v3.4 (ESP8266)** as a Wi-Fi NAT Repeater and Firewall.
-2. Start or manage the **NodeMCU Wi-Fi Inspector Web UI (`http://localhost:5055`)** with the 3D Earth Globe and IP2Location geolocation.
-3. Monitor which connected client devices (`192.168.4.x`) visit which websites, domains, or REST API endpoints.
-4. Block or unblock specific websites/APIs/trackers for a single device or globally, sync open-source tracker databases into the O(1) cache, or export/import `.txt` and `.tar.gz` backups.
+1. Run or manage the **Symfony 8.2 / PHP 8.5 Security Center** via `./start.sh`, `./install.sh`, `ddev start`, or `docker compose up -d`.
+2. Inspect live packets (Wireshark DPI) across **NodeMCU v3.4 (`/dev/ttyUSB0`)**, **`eth0`**, or **`wlan0`** on the **Leaflet Live Map** (`http://localhost:5055`).
+3. Block **Smart TV telemetry (Samsung ACR, LG, Roku)**, **Chinese spyware/IoT servers**, or custom URLs/APIs per device or globally.
+4. Rotate **Tor + Privoxy Free VPN** circuits and **Perplexity / Playwright Headless Browser headers** on Linux, macOS, or Windows.
+5. Manage users and **`/_mcp` tokens** (`5h`, `7d`, or `limitless` quotas) to control the security center from a smartphone or AI client.
 
 ---
 
-## 1. Environment & Hardware Verification
+## Quick Commands
 
-1. Verify that `/dev/ttyUSB0` is present (`lsusb | grep 1a86:7523`).
-2. Ensure permissions allow non-root serial access:
-   ```bash
-   sudo chmod 666 /dev/ttyUSB0 2>/dev/null || true
-   ```
-3. Never open `/dev/ttyUSB0` with default DTR/RTS asserted unless you intend to reboot the ESP8266. Both `app.py` and `repeater_control.py` set `ser.dtr = False` and `ser.rts = False` before opening the port.
+### Initialize Database, Admin Account (from `.env`) & `_mcp` Tokens
+```bash
+php bin/console app:setup:init --no-interaction
+```
 
----
-
-## 2. Launching the Application
-
-### Option A: Native Python (Raspberry Pi / Linux Host)
+### Start the Security Center (`http://localhost:5055`)
 ```bash
 ./start.sh
 ```
 
-### Option B: Docker Compose (with Redis O(1) Cache)
+### Call `/_mcp` to Analyze Today's Traffic or Block a Spyware Domain
 ```bash
-docker compose up -d --build
-```
-
----
-
-## 3. Common Operations
-
-### Scan 2.4 GHz Wi-Fi Networks via NodeMCU Antenna
-```bash
-./.venv/bin/python3 repeater_control.py scan
-```
-
-### Configure Wi-Fi Repeater Uplink & Extended AP
-```bash
-./.venv/bin/python3 repeater_control.py setup \
-  --ssid "HOME_WIFI_SSID" \
-  --password "HOME_WIFI_PASSWORD" \
-  --ap-ssid "Extended_WiFi_AP" \
-  --ap-password "EXTENDED_AP_PASSWORD"
-```
-
-### Block a Domain or API for a Specific Device
-```bash
-curl -s -X POST http://localhost:5055/api/block-domain \
+curl -s -X POST http://localhost:5055/_mcp \
+  -H "Authorization: Bearer mcp_admin_limitless_85416b6eb60a8d0b" \
   -H "Content-Type: application/json" \
-  -d '{"device_ip": "192.168.4.2", "domain": "analytics.tiktok.com"}'
-```
-
-### Sync Global Tracker & Malware Feeds into O(1) Cache
-Available feeds: `adguard_cname_trackers`, `urlhaus_malware`, `stevenblack_hosts`.
-```bash
-curl -s -X POST http://localhost:5055/api/blocklist/sync-feed \
-  -H "Content-Type: application/json" \
-  -d '{"feed": "adguard_cname_trackers"}'
-```
-
-### Export & Restore Portable Backups (`.txt` and `.tar.gz`)
-```bash
-# Export text rules
-curl -s http://localhost:5055/api/export/txt -o nodemcu-rules.txt
-
-# Export full .tar.gz archive
-curl -s http://localhost:5055/api/export/targz -o nodemcu-backup.tar.gz
-
-# Restore backup on another Raspberry Pi or PC
-curl -s -X POST http://localhost:5055/api/import -F "file=@nodemcu-backup.tar.gz"
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"analyze_today","arguments":{}}}'
 ```

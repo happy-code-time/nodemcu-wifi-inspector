@@ -1,0 +1,25 @@
+name: nodemcu-wifi-inspector
+type: symfony
+docroot: public
+php_version: "8.5"
+webserver_type: nginx-fpm
+database:
+  type: postgres
+  version: "16"
+nodejs_version: "22"
+composer_version: "2"
+xdebug_enabled: false
+use_dns_when_possible: true
+webimage_extra_packages:
+  - php8.5-pgsql
+  - php8.5-redis
+  - php8.5-intl
+  - php8.5-zip
+  - php8.5-bcmath
+  - tcpdump
+  - tor
+  - privoxy
+  - netcat-openbsd
+hooks:
+  post-start:
+    - exec: "php bin/console app:setup:init --no-interaction || true"
