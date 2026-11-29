@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NodeMCU v3.4 • Wi-Fi Repeater & Wireshark 3D Globe Inspector</title>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --bg-card: #0f172a;
+      --bg-card-hover: #17233f;
+      --border: #1e293b;
+      --accent: #00f5d4;
+      --accent-blue: #38bdf8;
+      --accent-purple: #a855f7;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 20% 10%, #0d1b35 0%, var(--bg-dark) 65%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #131e36;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill strong { color: var(--text); }
+    .pill.ok { border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .pill.danger { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    /* Layout Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    button:hover { background: #334155; border-color: #475569; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.12); }
+    .btn-accent {
+      background: rgba(0, 245, 212, 0.14);
+      border-color: rgba(0, 245, 212, 0.45);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: rgba(0, 245, 212, 0.25); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); color: #fff; }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .btn-sm { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
+
+    /* Devices Sidebar */
+    .device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .device-item {
+      background: #131c31;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .device-item:hover { background: var(--bg-card-hover); border-color: #334155; }
+    .device-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 245, 212, 0.07);
+      box-shadow: 0 0 15px rgba(0, 245, 212, 0.12);
+    }
+    .device-item.blocked {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .dev-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .dev-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dev-ip {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .dev-meta {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .dev-stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 0.69rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      background: #1e293b;
+      color: var(--text-muted);
+    }
+    .badge.www { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .badge.api { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+    .badge.dns { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .badge.blocked { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .badge.allowed { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+
+    /* Top Section: 3D Globe + Country Analytics */
+    .globe-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1280px) {
+      .globe-grid { grid-template-columns: 1fr; }
+    }
+    .globe-container {
+      position: relative;
+      height: 430px;
+      background: radial-gradient(circle at 50% 50%, #0b1933 0%, #050912 85%);
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#globeCanvas {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#globeCanvas:active { cursor: grabbing; }
+    .globe-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .globe-overlay-top > * { pointer-events: auto; }
+    .globe-legend {
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      backdrop-filter: blur(6px);
+    }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .globe-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .globe-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.76rem;
+      color: var(--text);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.65);
+      display: none;
+      z-index: 20;
+      max-width: 280px;
+    }
+
+    /* Country List */
+    .country-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 365px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .country-row {
+      background: #131c31;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    .country-bar-bg {
+      height: 4px;
+      background: #1e293b;
+      border-radius: 2px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+    .country-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-blue));
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      background: #131c31;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .tab-btn.active {
+      background: rgba(0, 245, 212, 0.14);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 480px;
+      overflow-y: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+    }
+    th {
+      background: #131c31;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      vertical-align: middle;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    tr.row-blocked td {
+      background: rgba(239, 68, 68, 0.07);
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+    }
+    .url-cell {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #93c5fd;
+    }
+
+    /* Forms & Inputs */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input, select {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent-blue); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      font-size: 0.82rem;
+      z-index: 999;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <h1>NodeMCU v3.4 • Wi-Fi Repeater & Wireshark 3D Inspector</h1>
+      <span id="filterIndicator">Widok: Wszystkie urządzenia</span>
+    </div>
+    <div class="status-pills">
+      <div class="pill ok" id="usbStatusPill">🔌 USB: <strong>/dev/ttyUSB0</strong></div>
+      <div class="pill" id="apStatusPill">📡 AP: <strong id="apSsidTxt">MyAP (192.168.4.1)</strong></div>
+      <div class="pill" id="staStatusPill">🌐 Uplink: <strong id="staSsidTxt">Brak</strong></div>
+      <div class="pill">⚡ CPU: <strong id="cpuTxt">160 MHz</strong></div>
+      <div class="pill ok" id="cacheStatusPill">🚀 Cache O(1): <strong id="cachedDomainsTxt">0 domen</strong></div>
+      <div class="pill">🛡️ ACL Denied: <strong id="aclDeniedTxt">0</strong></div>
+      <button class="btn-accent" onclick="switchTab('tab-trackers')">📦 Baza Trackerów & Backup</button>
+      <button class="btn-accent" onclick="switchTab('tab-config')">⚙️ Konfiguruj Repeater</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- LEWA KOLUMNA: PODŁĄCZONE URZĄDZENIA + SZYBKIE TESTY -->
+    <aside style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📱 Urządzenia w Sieci</div>
+          <button class="btn-sm" onclick="selectDevice('all')">Pokaż wszystkie</button>
+        </div>
+        <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 10px;">
+          Kliknij w urządzenie, aby filtrować jego strony WWW, zapytania API oraz połączenia na kuli ziemskiej 3D.
+        </p>
+        <div class="device-list" id="deviceList"></div>
+      </div>
+
+      <!-- SZYBKI TESTER URL / API NA KULI 3D -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🚀 Symulator / Tester URL & API</div>
+        </div>
+        <p style="font-size: 0.73rem; color: var(--text-muted); margin-bottom: 10px;">
+          Sprawdź dowolną stronę lub endpoint API – baza <code>IP2Location DB11</code> automatycznie wykryje kraj, miasto i narysuje łuk na kuli 3D:
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <input type="text" id="probeDeviceIp" placeholder="IP urządzenia (np. 192.168.4.2)" value="192.168.4.2" />
+          <input type="text" id="probeUrl" placeholder="URL lub domena (np. https://api.tiktok.com/v1/feed)" value="https://api.allegro.pl/offers/listing" />
+          <div style="display: flex; gap: 6px;">
+            <button class="btn-primary" style="flex:1; justify-content:center;" onclick="sendProbe('custom')">🔍 Wyślij & Lokalizuj na Kuli</button>
+            <button class="btn-sm" onclick="sendProbe('sample')" title="Załaduj pakiet testowy">🎲 Demo</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- PRAWA KOLUMNA: KULA ZIEMSKA 3D + ZAKŁADKI ANALIZY I BLOKOWANIA -->
+    <main>
+      <div class="globe-grid">
+        <!-- WIDOK GLOBALNY: KULA ZIEMSKA 3D -->
+        <div class="card" style="padding: 12px;">
+          <div class="globe-container">
+            <canvas id="globeCanvas"></canvas>
+            <div class="globe-overlay-top">
+              <div class="globe-legend">
+                <div style="font-weight: 700; color: var(--text); margin-bottom: 3px;">🌍 Mapa Połączeń 3D (IP2Location DB11)</div>
+                <div class="legend-row"><span class="dot" style="background:#00f5d4; box-shadow:0 0 8px #00f5d4;"></span> Strony WWW / HTTPS (SNI)</div>
+                <div class="legend-row"><span class="dot" style="background:#a855f7; box-shadow:0 0 8px #a855f7;"></span> Endpointy API / REST / DNS</div>
+                <div class="legend-row"><span class="dot" style="background:#ef4444; box-shadow:0 0 8px #ef4444;"></span> Zablokowane (Firewall ACL)</div>
+                <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">Przeciągnij myszką, aby obracać • Rolka = Zoom</div>
+              </div>
+              <div class="globe-controls">
+                <button class="btn-sm" onclick="focusGlobe(52.23, 21.01)">🇵🇱 Polska / Europa</button>
+                <button class="btn-sm" onclick="focusGlobe(38.0, -95.0)">🇺🇸 USA</button>
+                <button class="btn-sm" onclick="focusGlobe(35.0, 115.0)">🌏 Azja</button>
+                <button class="btn-sm btn-accent" id="autoRotateBtn" onclick="toggleAutoRotate()">🔄 Auto-obrót: WŁ</button>
+              </div>
+            </div>
+            <div class="globe-tooltip" id="globeTooltip"></div>
+          </div>
+        </div>
+
+        <!-- RANKING PAŃSTW DOCELOWYCH (IP2LOCATION) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏳️ Państwa Docelowe (IP2Location)</div>
+            <span class="badge" id="countriesCountBadge">0 państw</span>
+          </div>
+          <div class="country-list" id="countryList"></div>
+        </div>
+      </div>
+
+      <!-- ZAKŁADKI DOLNE -->
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tab-domains" onclick="switchTab('tab-domains')">🌐 Odwiedzane Strony & API (Blokowanie)</button>
+          <button class="tab-btn" data-tab="tab-history" onclick="switchTab('tab-history')">🦈 Pełna Historia URL / API (Mini-Wireshark)</button>
+          <button class="tab-btn" data-tab="tab-firewall" onclick="switchTab('tab-firewall')">🛡️ Aktywne Blokady (Firewall ACL)</button>
+          <button class="tab-btn" data-tab="tab-trackers" onclick="switchTab('tab-trackers')">📦 Baza Trackerów, Cache & Backup (.txt / .tar.gz)</button>
+          <button class="tab-btn" data-tab="tab-config" onclick="switchTab('tab-config')">📡 Konfiguracja Repeatera Wi-Fi</button>
+        </div>
+
+        <!-- TAB 1: ZGRUPOWANE DOMENY I API -->
+        <div class="tab-panel active" id="tab-domains">
+          <div class="filter-bar">
+            <input type="text" id="domainSearchInput" placeholder="🔎 Szukaj domeny, kraju lub miasta..." oninput="renderDomainsTable()" style="min-width: 260px;" />
+            <span style="font-size: 0.76rem; color: var(--text-muted);">
+              Kliknij <strong>„Zablokuj dla urządzenia”</strong>, aby wyciąć daną stronę w firewallu NodeMCU tylko dla wybranego klienta.
+            </span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Domena / Serwis</th>
+                  <th>Typ</th>
+                  <th>Serwer IP</th>
+                  <th>Lokalizacja (IP2Location)</th>
+                  <th>Połączenia</th>
+                  <th>Status</th>
+                  <th>Akcja (Firewall ACL)</th>
+                </tr>
+              </thead>
+              <tbody id="domainsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: PEŁNA HISTORIA POŁĄCZEŃ URL / API -->
+        <div class="tab-panel" id="tab-history">
+          <div class="filter-bar">
+            <input type="text" id="historySearchInput" placeholder="🔎 Filtruj po URL, API, domenie, IP lub kraju..." oninput="renderHistoryTable()" style="min-width: 280px;" />
+            <select id="historyCategoryFilter" onchange="renderHistoryTable()">
+              <option value="ALL">Wszystkie kategorie (WWW + API + DNS)</option>
+              <option value="WWW">Tylko strony WWW / HTTPS</option>
+              <option value="API">Tylko wywołania API / REST</option>
+              <option value="DNS">Tylko zapytania DNS</option>
+              <option value="BLOCKED">Tylko ZABLOKOWANE</option>
+            </select>
+            <button class="btn-sm btn-accent" onclick="startLiveSniffer()">▶️ Włącz nasłuch PCAP z płytki (Port 8888)</button>
+            <button class="btn-sm btn-danger" onclick="clearHistory()">🗑️ Wyczyść historię</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Czas</th>
+                  <th>Urządzenie</th>
+                  <th>Protokół / Typ</th>
+                  <th>Pełny URL / Endpoint API / Domena</th>
+                  <th>Cel IP:Port</th>
+                  <th>Państwo & Miasto</th>
+                  <th>Status</th>
+                  <th>Blokuj</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: FIREWALL ACL -->
+        <div class="tab-panel" id="tab-firewall">
+          <div class="form-grid" style="background:#131c31; padding:14px; border-radius:10px; border:1px solid var(--border);">
+            <div class="form-group">
+              <label>Urządzenie (IP klienta lub 'any')</label>
+              <input type="text" id="blockDeviceInput" value="192.168.4.2" placeholder="np. 192.168.4.2 lub any" />
+            </div>
+            <div class="form-group">
+              <label>Domena lub adres IP strony do zablokowania</label>
+              <input type="text" id="blockDomainInput" placeholder="np. tiktok.com, youtube.com, 142.250.186.174" />
+            </div>
+            <div class="form-group" style="justify-content: flex-end;">
+              <div style="display:flex; gap:8px;">
+                <button class="btn-danger" onclick="manualBlockDomain()">🚫 Zablokuj stronę w NodeMCU</button>
+                <button class="btn-sm" onclick="unblockRule('all')">Wyczyść wszystkie reguły ACL</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom: 14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Dotyczy urządzenia</th>
+                  <th>Zablokowana domena</th>
+                  <th>Rozwiązane adresy IP (ACL deny_monitor)</th>
+                  <th>Dodano</th>
+                  <th>Akcja</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div style="background:#080d19; padding:12px; border-radius:10px; border:1px solid var(--border);">
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:6px;">Podgląd tablicy ACL bezpośrednio z pamięci płytki NodeMCU (<code>show acl</code>):</div>
+            <pre class="mono" id="rawAclBox" style="color:#6ee7b7; white-space:pre-wrap; font-size:0.74rem;">Brak danych</pre>
+          </div>
+        </div>
+
+        <!-- TAB 3.5: BAZA TRACKERÓW, CACHE O(1) & BACKUP (.TXT / .TAR.GZ) -->
+        <div class="tab-panel" id="tab-trackers">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+            <!-- POBIERANIE GLOBALNYCH LIST TRACKERÓW I ZŁOŚLIWYCH API -->
+            <div style="background:#131c31; padding:16px; border-radius:11px; border:1px solid var(--border);">
+              <h3 style="font-size:0.92rem; margin-bottom:8px;">🌍 Globalne Listy Trackerów, Telemetrii i Złych API (O(1) Cache)</h3>
+              <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:12px;">
+                Silnik automatycznie weryfikuje bazę przy starcie i trzyma zablokowane domeny w ultra-szybkim cache RAM / SQLite WAL / Redis (~0.001 ms/zapytanie – idealne na Raspberry Pi). Gdy urządzenie połączy się ze złą domeną, ban trafia automatycznie do firewalla NodeMCU.
+              </p>
+              <div style="background:#0b1120; padding:10px 12px; border-radius:8px; border:1px solid var(--border); margin-bottom:12px; font-size:0.78rem;">
+                <div>⚡ Silnik Cache: <strong id="cacheBackendTxt" style="color:var(--accent);">Memory O(1) + SQLite WAL</strong></div>
+                <div>🛡️Domeny w Cache O(1): <strong id="cacheTotalDomainsTxt" style="color:var(--accent-blue);">0</strong></div>
+                <div>⏱️ Czas weryfikacji startowej: <strong id="cacheStartupMsTxt">0 ms</strong></div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <button class="btn-primary" onclick="syncPublicFeed('adguard_cname_trackers')">
+                  📥 Pobierz AdGuard CNAME & Disguised Trackers (Telemetria & Trackery)
+                </button>
+                <button class="btn-accent" onclick="syncPublicFeed('urlhaus_malware')">
+                  📥 Pobierz Abuse.ch URLhaus (Złośliwe API, Malware & Botnety)
+                </button>
+                <button class="btn" onclick="syncPublicFeed('stevenblack_hosts')">
+                  📥 Pobierz StevenBlack Hosts (Globalne Adware + Trackery)
+                </button>
+              </div>
+            </div>
+
+            <!-- EKSPORT / IMPORT BACKUPU (.TXT ORAZ .TAR.GZ) -->
+            <div style="background:#131c31; padding:16px; border-radius:11px; border:1px solid var(--border);">
+              <h3 style="font-size:0.92rem; margin-bottom:8px;">💾 Backup & Przenoszenie na Inny Komputer / Raspberry Pi</h3>
+              <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:12px;">
+                Wyeksportuj wszystkie swoje zablokowane domeny, reguły per-urządzenie oraz listę klientów do pliku <code>.txt</code> lub spakowanego archiwum <code>.tar.gz</code>, aby jednym kliknięciem przywrócić je na innym urządzeniu.
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                <a class="btn btn-accent" href="/api/export/txt" download style="text-decoration:none;">
+                  📄 Eksportuj do pliku .TXT
+                </a>
+                <a class="btn btn-primary" href="/api/export/targz" download style="text-decoration:none;">
+                  📦 Eksportuj pełny Backup .TAR.GZ
+                </a>
+              </div>
+
+              <div style="border-top:1px solid var(--border); padding-top:12px;">
+                <label style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:6px;">
+                  📤 Przywróć / Zaimportuj plik <code>.txt</code> lub archiwum <code>.tar.gz</code>:
+                </label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="file" id="importBackupFile" accept=".txt,.gz,.tgz" style="flex:1;" />
+                  <button class="btn-success" onclick="uploadBackupFile()">📤 Importuj</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: KONFIGURACJA REPEATERA WI-FI -->
+        <div class="tab-panel" id="tab-config">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+            <div style="background:#131c31; padding:16px; border-radius:11px; border:1px solid var(--border);">
+              <h3 style="font-size:0.9rem; margin-bottom:10px;">1. Ustawienia Wzmacniacza Sygnału (NAT Repeater)</h3>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div class="form-group">
+                  <label>Domowa sieć Wi-Fi do wzmocnienia (SSID)</label>
+                  <input type="text" id="cfgSsid" value="" placeholder="Kliknij sieć obok lub wpisz SSID..." />
+                </div>
+                <div class="form-group">
+                  <label>Hasło do domowej sieci Wi-Fi</label>
+                  <input type="password" id="cfgPassword" placeholder="Wpisz hasło do domowego Wi-Fi..." />
+                </div>
+                <div class="form-group">
+                  <label>Nazwa nowej sieci rozgłaszanej przez NodeMCU (AP SSID)</label>
+                  <input type="text" id="cfgApSsid" value="Dom_Repeater_EXT" />
+                </div>
+                <div class="form-group">
+                  <label>Hasło do sieci NodeMCU (min. 8 znaków lub puste dla otwartej)</label>
+                  <input type="password" id="cfgApPassword" placeholder="Hasło do nowej sieci repeatera..." />
+                </div>
+                <button class="btn-primary" onclick="saveRepeaterConfig()">💾 Zapisz w pamięci Flash NodeMCU i Uruchom</button>
+              </div>
+            </div>
+
+            <div style="background:#131c31; padding:16px; border-radius:11px; border:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="font-size:0.9rem;">2. Skaner Sieci 2.4 GHz w Zasięgu Płytki</h3>
+                <button class="btn-accent btn-sm" onclick="scanWifiNetworks()">📡 Skanuj teraz (4s)</button>
+              </div>
+              <p style="font-size:0.74rem; color:var(--text-muted); margin-bottom:10px;">
+                Kliknij dowolną wykrytą sieć, aby automatycznie wpisać ją jako sieć główną do wzmocnienia:
+              </p>
+              <div id="scannedNetworksList" style="display:flex; flex-direction:column; gap:7px; max-height:240px; overflow-y:auto;">
+                <div style="font-size:0.78rem; color:var(--text-muted);">Kliknij „Skanuj teraz”, aby pobrać listę sieci z anteny NodeMCU.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // Stan aplikacji
+    // -----------------------------------------------------------------------
+    let selectedDevice = 'all';
+    let dashboardData = {
+      board: {},
+      devices: [],
+      connections: [],
+      top_domains: [],
+      countries: [],
+      arcs: [],
+      rules: [],
+      home: { lat: 52.2297, lon: 21.0122 }
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.style.display = 'none'; }, 3800);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === tabId);
+      });
+    }
+
+    function selectDevice(ip) {
+      selectedDevice = ip;
+      document.getElementById('filterIndicator').textContent =
+        ip === 'all' ? 'Widok: Wszystkie urządzenia' : `Widok urządzenia: ${ip}`;
+      if (ip !== 'all') {
+        document.getElementById('probeDeviceIp').value = ip;
+        document.getElementById('blockDeviceInput').value = ip;
+      }
+      fetchDashboard();
+    }
+
+    // -----------------------------------------------------------------------
+    // Pobieranie danych z backendu Python
+    // -----------------------------------------------------------------------
+    async function fetchDashboard() {
+      try {
+        const res = await fetch(`/api/dashboard?device=${encodeURIComponent(selectedDevice)}`);
+        dashboardData = await res.json();
+        renderHeader();
+        renderDevices();
+        renderCountries();
+        renderDomainsTable();
+        renderHistoryTable();
+        renderRulesTable();
+      } catch (e) {
+        console.error('Błąd pobierania dashboardu:', e);
+      }
+    }
+
+    function renderHeader() {
+      const b = dashboardData.board || {};
+      const usbPill = document.getElementById('usbStatusPill');
+      if (b.connected_usb) {
+        usbPill.className = 'pill ok';
+        usbPill.innerHTML = `🔌 USB: <strong>${b.serial_port}</strong>`;
+      } else {
+        usbPill.className = 'pill warn';
+        usbPill.innerHTML = `🔌 USB: <strong>Odłączone (Tryb Wi-Fi)</strong>`;
+      }
+      document.getElementById('apSsidTxt').textContent = `${b.ap_ssid || 'MyAP'} (${b.ap_ip || '192.168.4.1'})`;
+      const staPill = document.getElementById('staStatusPill');
+      if (b.sta_connected) {
+        staPill.className = 'pill ok';
+        document.getElementById('staSsidTxt').textContent = `${b.sta_ssid} (${b.sta_ip})`;
+      } else {
+        staPill.className = 'pill warn';
+        document.getElementById('staSsidTxt').textContent = `${b.sta_ssid || 'Niepołączony'}`;
+      }
+      document.getElementById('cpuTxt').textContent = `${b.clock_speed || 160} MHz • ${b.uptime || '0:00'}`;
+      document.getElementById('aclDeniedTxt').textContent = b.acl_denied || 0;
+      document.getElementById('rawAclBox').textContent = b.acl_raw || 'Brak aktywnych reguł ACL';
+
+      const cache = dashboardData.blocklist_cache || {};
+      document.getElementById('cachedDomainsTxt').textContent = `${cache.total_cached_domains || 0} domen`;
+      document.getElementById('cacheBackendTxt').textContent = cache.cache_backend || 'Memory O(1) + SQLite WAL';
+      document.getElementById('cacheTotalDomainsTxt').textContent = `${cache.total_cached_domains || 0} domen (${cache.custom_rules_count || 0} reguł ACL)`;
+      document.getElementById('cacheStartupMsTxt').textContent = `${cache.startup_load_ms || 0} ms`;
+    }
+
+    async function syncPublicFeed(feedKey) {
+      showToast(`⏳ Pobieranie i indeksowanie listy ${feedKey} do cache O(1)...`);
+      const res = await fetch('/api/blocklist/sync-feed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feed: feedKey })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`✅ Zaimportowano ${data.imported_count} domen! Łącznie w cache O(1): ${data.total_cached_domains}`);
+        fetchDashboard();
+      } else {
+        showToast(`❌ Błąd pobierania listy: ${data.error}`);
+      }
+    }
+
+    async function uploadBackupFile() {
+      const fileInput = document.getElementById('importBackupFile');
+      if (!fileInput.files.length) return showToast('Wybierz plik .txt lub .tar.gz do zaimportowania!');
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+      showToast('⏳ Importowanie backupu i synchronizacja z płytką NodeMCU...');
+      const res = await fetch('/api/import', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`✅ Zaimportowano: ${data.imported_rules} reguł, ${data.imported_globals} domen globalnych!`);
+        fetchDashboard();
+      } else {
+        showToast(`❌ Błąd importu: ${data.error}`);
+      }
+    }
+
+    function renderDevices() {
+      const container = document.getElementById('deviceList');
+      const devs = dashboardData.devices || [];
+
+      let html = `
+        <div class="device-item ${selectedDevice === 'all' ? 'active' : ''}" onclick="selectDevice('all')">
+          <div class="dev-top">
+            <div class="dev-name">🌐 Wszystkie urządzenia (${devs.length})</div>
+          </div>
+          <div style="font-size:0.73rem; color:var(--text-muted);">
+            Zbiorczy widok całej sieci repeatera NodeMCU
+          </div>
+        </div>
+      `;
+
+      for (const d of devs) {
+        const isSel = selectedDevice === d.ip;
+        const isBlk = d.is_blocked === 1;
+        html += `
+          <div class="device-item ${isSel ? 'active' : ''} ${isBlk ? 'blocked' : ''}" onclick="selectDevice('${d.ip}')">
+            <div class="dev-top">
+              <div class="dev-name">
+                ${isBlk ? '🚫' : '💻'} ${d.alias || d.ip}
+              </div>
+              <span class="dev-ip">${d.ip}</span>
+            </div>
+            <div class="dev-meta">
+              <span>MAC: ${d.mac || 'nieznany'}</span>
+              <span>Ostatnio: ${(d.last_seen || '').split(' ')[1] || ''}</span>
+            </div>
+            <div class="dev-stats">
+              <span class="badge www">${d.unique_domains || 0} domen</span>
+              <span class="badge api">${d.api_calls || 0} zapytań API</span>
+              <span class="badge">${d.total_connections || 0} połączeń</span>
+              ${isBlk ? '<span class="badge blocked">ODCIĘTE OD NETA</span>' : ''}
+            </div>
+            <div style="display:flex; gap:6px; margin-top:6px;" onclick="event.stopPropagation();">
+              ${isBlk
+                ? `<button class="btn-sm btn-success" onclick="toggleDeviceBlock('${d.ip}', false)">✅ Odblokuj urządzenie</button>`
+                : `<button class="btn-sm btn-danger" onclick="toggleDeviceBlock('${d.ip}', true)">🚫 Zablokuj urządzenie</button>`
+              }
+              <button class="btn-sm" onclick="renameDevicePrompt('${d.ip}', '${(d.alias || '').replace(/'/g, '')}')">✏️ Nazwa</button>
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderCountries() {
+      const list = document.getElementById('countryList');
+      const countries = dashboardData.countries || [];
+      document.getElementById('countriesCountBadge').textContent = `${countries.length} państw`;
+      if (!countries.length) {
+        list.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted);">Brak połączeń zewnętrznych dla wybranego filtra.</div>';
+        return;
+      }
+      const maxHits = Math.max(...countries.map(c => c.hits), 1);
+      list.innerHTML = countries.map(c => {
+        const pct = Math.round((c.hits / maxHits) * 100);
+        return `
+          <div class="country-row">
+            <div style="flex:1;">
+              <div style="display:flex; justify-content:space-between;">
+                <span><strong>${c.flag} ${c.country}</strong> <span style="color:var(--text-muted); font-size:0.72rem;">(${c.country_code})</span></span>
+                <span style="color:var(--accent); font-weight:700;">${c.hits} poł. • ${c.domains_count} domen</span>
+              </div>
+              <div class="country-bar-bg">
+                <div class="country-bar-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDomainsTable() {
+      const tbody = document.getElementById('domainsTableBody');
+      const q = (document.getElementById('domainSearchInput').value || '').toLowerCase();
+      const rows = (dashboardData.top_domains || []).filter(r =>
+        !q || (r.domain || '').toLowerCase().includes(q) || (r.country || '').toLowerCase().includes(q) || (r.city || '').toLowerCase().includes(q)
+      );
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Brak zarejestrowanych domen.</td></tr>';
+        return;
+      }
+
+      const targetDev = selectedDevice === 'all' ? '192.168.4.2' : selectedDevice;
+      tbody.innerHTML = rows.map(r => {
+        const isBlk = r.blocked_hits > 0;
+        const catBadge = r.category === 'API' ? 'api' : (r.category === 'DNS' ? 'dns' : 'www');
+        return `
+          <tr class="${isBlk ? 'row-blocked' : ''}">
+            <td><strong>${r.domain}</strong></td>
+            <td><span class="badge ${catBadge}">${r.category}</span></td>
+            <td class="mono">${r.dst_ip || '-'}</td>
+            <td>${r.flag} ${r.country} ${r.city ? `<span style="color:var(--text-muted);">(${r.city})</span>` : ''}</td>
+            <td><strong>${r.hits}</strong> <span style="color:var(--text-muted); font-size:0.72rem;">(ost. ${r.last_time})</span></td>
+            <td>
+              ${isBlk
+                ? '<span class="badge blocked">ZABLOKOWANA</span>'
+                : '<span class="badge allowed">AKTYWNA</span>'}
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn-sm btn-danger" onclick="quickBlockDomain('${targetDev}', '${r.domain}')">
+                  🚫 Blokuj dla ${targetDev}
+                </button>
+                <button class="btn-sm" onclick="quickBlockDomain('any', '${r.domain}')">
+                  🌐 Blokuj wszystkim
+                </button>
+                <button class="btn-sm btn-accent" onclick="focusGlobe(${r.lat || 52}, ${r.lon || 21})">
+                  🌍 Pokaż na kuli
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('historyTableBody');
+      const q = (document.getElementById('historySearchInput').value || '').toLowerCase();
+      const cat = document.getElementById('historyCategoryFilter').value;
+
+      const rows = (dashboardData.connections || []).filter(c => {
+        if (cat === 'BLOCKED' && c.action !== 'BLOCKED') return false;
+        if (cat !== 'ALL' && cat !== 'BLOCKED' && c.category !== cat) return false;
+        if (!q) return true;
+        return (
+          (c.url || '').toLowerCase().includes(q) ||
+          (c.domain || '').toLowerCase().includes(q) ||
+          (c.device_ip || '').toLowerCase().includes(q) ||
+          (c.dst_ip || '').toLowerCase().includes(q) ||
+          (c.country || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Brak wpisów spełniających kryteria.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(c => {
+        const isBlk = c.action === 'BLOCKED';
+        const catBadge = c.category === 'API' ? 'api' : (c.category === 'DNS' ? 'dns' : 'www');
+        return `
+          <tr class="${isBlk ? 'row-blocked' : ''}">
+            <td class="mono">${c.timestamp}</td>
+            <td>
+              <span class="dev-ip" style="cursor:pointer;" onclick="selectDevice('${c.device_ip}')">${c.device_ip}</span>
+            </td>
+            <td>
+              <span class="badge ${catBadge}">${c.category}</span>
+              <span class="mono" style="color:var(--text-muted); font-size:0.7rem;">${c.protocol}</span>
+            </td>
+            <td class="url-cell mono" title="${c.url}">${c.url}</td>
+            <td class="mono">${c.dst_ip}:${c.dst_port}</td>
+            <td>
+              <span style="cursor:pointer;" onclick="focusGlobe(${c.lat || 52}, ${c.lon || 21})">
+                ${c.flag} ${c.country} ${c.city ? `• ${c.city}` : ''}
+              </span>
+            </td>
+            <td>
+              ${isBlk
+                ? '<span class="badge blocked">BLOCKED</span>'
+                : '<span class="badge allowed">ALLOWED</span>'}
+            </td>
+            <td>
+              <button class="btn-sm btn-danger" onclick="quickBlockDomain('${c.device_ip}', '${c.domain}')">
+                🚫 Blokuj
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRulesTable() {
+      const tbody = document.getElementById('rulesTableBody');
+      const rules = dashboardData.rules || [];
+      if (!rules.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Brak zdefiniowanych blokad domenowych.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rules.map(r => {
+        let ips = [];
+        try { ips = JSON.parse(r.resolved_ips || '[]'); } catch(e) {}
+        return `
+          <tr>
+            <td class="mono">#${r.id}</td>
+            <td><span class="dev-ip">${r.device_ip === 'any' ? 'WSZYSTKIE (any)' : r.device_ip}</span></td>
+            <td><strong>${r.domain}</strong></td>
+            <td class="mono" style="color:#fca5a5;">${ips.join(', ') || 'brak IP'}</td>
+            <td class="mono">${r.created_at}</td>
+            <td>
+              <button class="btn-sm btn-success" onclick="unblockRule(${r.id})">✅ Odblokuj</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // Akcje użytkownika (Blokowanie, Odblokowywanie, Konfiguracja, Probe)
+    // -----------------------------------------------------------------------
+    async function quickBlockDomain(deviceIp, domain) {
+      showToast(`⏳ Blokowanie ${domain} dla ${deviceIp} w firewallu NodeMCU...`);
+      const res = await fetch('/api/block-domain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_ip: deviceIp, domain })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`🚫 Zablokowano ${domain} (${(data.resolved_ips || []).join(', ')}) dla ${deviceIp}!`);
+        fetchDashboard();
+      } else {
+        showToast(`❌ Błąd: ${data.error}`);
+      }
+    }
+
+    async function manualBlockDomain() {
+      const dev = document.getElementById('blockDeviceInput').value.trim() || 'any';
+      const dom = document.getElementById('blockDomainInput').value.trim();
+      if (!dom) return showToast('Podaj domenę lub IP do zablokowania!');
+      await quickBlockDomain(dev, dom);
+      document.getElementById('blockDomainInput').value = '';
+    }
+
+    async function toggleDeviceBlock(deviceIp, block) {
+      showToast(block ? `⏳ Odcinanie urządzenia ${deviceIp} na płytce NodeMCU...` : `⏳ Odblokowywanie ${deviceIp}...`);
+      await fetch('/api/toggle-device-block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_ip: deviceIp, block })
+      });
+      showToast(block ? `🚫 Urządzenie ${deviceIp} zostało zablokowane (ACL deny)!` : `✅ Urządzenie ${deviceIp} odblokowane!`);
+      fetchDashboard();
+    }
+
+    async function unblockRule(id) {
+      await fetch('/api/unblock-rule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      showToast('✅ Usunięto blokadę i zaktualizowano tablicę ACL w NodeMCU.');
+      fetchDashboard();
+    }
+
+    async function renameDevicePrompt(ip, currentAlias) {
+      const alias = prompt(`Podaj przyjazną nazwę dla urządzenia ${ip}:`, currentAlias || ip);
+      if (alias) {
+        await fetch('/api/rename-device', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip, alias })
+        });
+        fetchDashboard();
+      }
+    }
+
+    async function sendProbe(mode) {
+      const device_ip = document.getElementById('probeDeviceIp').value.trim() || '192.168.4.2';
+      const url = document.getElementById('probeUrl').value.trim();
+      const res = await fetch('/api/probe-traffic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, device_ip, url })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (data.geo && !data.geo.is_private) {
+          focusGlobe(data.geo.lat, data.geo.lon);
+          showToast(`🌍 ${data.domain} (${data.dst_ip}) -> ${data.geo.flag} ${data.geo.country}, ${data.geo.city}`);
+        } else {
+          showToast('🎲 Dodano ruch demonstracyjny i zaktualizowano kulę 3D!');
+        }
+        fetchDashboard();
+      }
+    }
+
+    async function scanWifiNetworks() {
+      const box = document.getElementById('scannedNetworksList');
+      box.innerHTML = '<div style="color:var(--accent); font-size:0.8rem;">⏳ Antena NodeMCU skanuje pasmo 2.4 GHz (ok. 4 sekundy)...</div>';
+      const res = await fetch('/api/scan', { method: 'POST' });
+      const data = await res.json();
+      const nets = data.networks || [];
+      if (!nets.length) {
+        box.innerHTML = '<div style="color:var(--warn); font-size:0.8rem;">Nie znaleziono sieci lub trwa restart płytki. Spróbuj ponownie.</div>';
+        return;
+      }
+      box.innerHTML = nets.map(n => `
+        <div class="country-row" style="cursor:pointer;" onclick="document.getElementById('cfgSsid').value='${n.ssid.replace(/'/g, "\\'")}'; showToast('Wybrano sieć: ${n.ssid}');">
+          <div>
+            <strong>📶 ${n.ssid || '(Ukryta sieć)'}</strong>
+            <div style="font-size:0.7rem; color:var(--text-muted);">BSSID: ${n.bssid} • Kanał: ${n.channel}</div>
+          </div>
+          <span class="badge www">${n.rssi} dBm</span>
+        </div>
+      `).join('');
+    }
+
+    async function saveRepeaterConfig() {
+      const ssid = document.getElementById('cfgSsid').value.trim();
+      const password = document.getElementById('cfgPassword').value;
+      const ap_ssid = document.getElementById('cfgApSsid').value.trim();
+      const ap_password = document.getElementById('cfgApPassword').value;
+      showToast('⏳ Zapisywanie konfiguracji w pamięci Flash NodeMCU...');
+      const res = await fetch('/api/setup-repeater', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ssid, password, ap_ssid, ap_password })
+      });
+      const data = await res.json();
+      showToast(data.message || 'Zapisano!');
+      setTimeout(fetchDashboard, 2500);
+    }
+
+    async function startLiveSniffer() {
+      const ip = (dashboardData.board && dashboardData.board.sta_ip) || '192.168.4.1';
+      await fetch('/api/start-sniffer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host: ip, port: 8888 })
+      });
+      showToast(`🦈 Włączono serwer PCAP na płytce NodeMCU (${ip}:8888)!`);
+    }
+
+    async function clearHistory() {
+      await fetch('/api/clear-history', { method: 'POST' });
+      showToast('🗑️ Historia połączeń została wyczyszczona.');
+      fetchDashboard();
+    }
+
+    // -----------------------------------------------------------------------
+    // INTERAKTYWNY SILNIK KULI ZIEMSKIEJ 3D (HTML5 Canvas 3D Orthographic Globe)
+    // -----------------------------------------------------------------------
+    const canvas = document.getElementById('globeCanvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('globeTooltip');
+
+    let globeRotLon = -20;   // Obrót wokół osi Y (długość geogr.)
+    let globeRotLat = -28;   // Nachylenie osi X (szerokość geogr.)
+    let targetRotLon = -20;
+    let targetRotLat = -28;
+    let globeZoom = 1.0;
+    let autoRotate = true;
+    let isDragging = false;
+    let dragStartX = 0, dragStartY = 0;
+    let animPhase = 0;
+    let projectedMarkers = [];
+
+    // Zarys kontynentów (uproszczone wielokąty [lat, lon] dla szybkiego renderowania offline/online)
+    const CONTINENTS = [
+      // Europa
+      [[36,-9],[43,-9],[43,-2],[48,-5],[51,2],[54,8],[57,8],[55,12],[54,14],[55,21],[60,22],[60,30],[70,28],[71,20],[63,10],[58,6],[58,11],[54,10],[47,7],[45,13],[40,18],[38,15],[41,14],[44,8],[43,3],[36,-5],[36,-9]],
+      // Wielka Brytania
+      [[50,-5],[51,1],[55,-1],[58,-5],[55,-6],[50,-5]],
+      // Afryka
+      [[35,-6],[37,10],[32,32],[12,51],[-2,41],[-15,40],[-26,33],[-34,25],[-34,18],[-18,12],[-5,12],[4,9],[5,-8],[15,-17],[28,-13],[35,-6]],
+      // Azja
+      [[37,27],[41,29],[42,42],[40,50],[46,52],[55,60],[68,70],[73,105],[70,160],[65,178],[60,163],[52,140],[40,122],[31,121],[22,114],[10,105],[1,104],[16,97],[22,88],[8,77],[25,67],[26,56],[13,45],[30,33],[37,27]],
+      // Japonia
+      [[31,130],[35,136],[41,141],[45,142],[36,140],[31,130]],
+      // Ameryka Północna
+      [[70,-160],[71,-130],[65,-90],[60,-65],[45,-60],[41,-70],[30,-81],[25,-80],[30,-90],[20,-97],[15,-92],[8,-78],[19,-105],[32,-117],[48,-124],[60,-140],[60,-165],[70,-160]],
+      // Ameryka Południowa
+      [[11,-75],[10,-62],[5,-52],[-6,-35],[-23,-43],[-35,-53],[-54,-68],[-50,-75],[-18,-71],[-5,-81],[8,-77],[11,-75]],
+      // Australia
+      [[-12,131],[-12,142],[-28,153],[-38,145],[-35,136],[-32,115],[-22,114],[-15,124],[-12,131]]
+    ];
+
+    function resizeGlobe() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener('resize', resizeGlobe);
+    resizeGlobe();
+
+    function focusGlobe(lat, lon) {
+      autoRotate = false;
+      document.getElementById('autoRotateBtn').textContent = '🔄 Auto-obrót: WYŁ';
+      targetRotLat = -lat * 0.75;
+      targetRotLon = -lon;
+    }
+
+    function toggleAutoRotate() {
+      autoRotate = !autoRotate;
+      document.getElementById('autoRotateBtn').textContent = autoRotate ? '🔄 Auto-obrót: WŁ' : '🔄 Auto-obrót: WYŁ';
+    }
+
+    // Projekcja 3D (lat, lon, altitude) -> (x, y, z)
+    function project3D(lat, lon, radius, altitude = 1.0) {
+      const phi = (lat * Math.PI) / 180;
+      const lam = ((lon + globeRotLon) * Math.PI) / 180;
+      const tilt = (globeRotLat * Math.PI) / 180;
+
+      const r = radius * altitude;
+      const x = r * Math.cos(phi) * Math.sin(lam);
+      const y0 = -r * Math.sin(phi);
+      const z0 = r * Math.cos(phi) * Math.cos(lam);
+
+      const y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt);
+      const z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+      return { x, y, z };
+    }
+
+    // Interpolacja sferyczna łuku między punktem A (Polska) a B (Serwer docelowy)
+    function interpolateLatLon(lat1, lon1, lat2, lon2, t) {
+      return {
+        lat: lat1 + (lat2 - lat1) * t,
+        lon: lon1 + (lon2 - lon1) * t
+      };
+    }
+
+    function drawGlobe() {
+      animPhase += 0.025;
+      if (autoRotate && !isDragging) {
+        targetRotLon -= 0.18;
+      }
+      globeRotLon += (targetRotLon - globeRotLon) * 0.12;
+      globeRotLat += (targetRotLat - globeRotLat) * 0.12;
+
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(w, h) * 0.39 * globeZoom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Poświata atmosfery
+      const atmoGrad = ctx.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * 1.18);
+      atmoGrad.addColorStop(0, 'rgba(14, 165, 233, 0.18)');
+      atmoGrad.addColorStop(0.6, 'rgba(0, 245, 212, 0.06)');
+      atmoGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = atmoGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kula oceanu
+      const oceanGrad = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
+      oceanGrad.addColorStop(0, '#0f2547');
+      oceanGrad.addColorStop(0.7, '#081326');
+      oceanGrad.addColorStop(1, '#040914');
+      ctx.fillStyle = oceanGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Siatka południków i równoleżników
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const p = project3D(lat, lon, radius);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(cx + p.x, cy + p.y); started = true; }
+            else ctx.lineTo(cx + p.x, cy + p.y);
+          } else started = false;
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -80; lat <= 80; lat += 6) {
+          const p = project3D(lat, lon, radius);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(cx + p.x, cy + p.y); started = true; }
+            else ctx.lineTo(cx + p.x, cy + p.y);
+          } else started = false;
+        }
+        ctx.stroke();
+      }
+
+      // Kontynenty
+      ctx.fillStyle = 'rgba(30, 58, 95, 0.65)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.1;
+      for (const poly of CONTINENTS) {
+        ctx.beginPath();
+        let started = false;
+        for (const [lat, lon] of poly) {
+          const p = project3D(lat, lon, radius, 1.002);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(cx + p.x, cy + p.y); started = true; }
+            else ctx.lineTo(cx + p.x, cy + p.y);
+          } else started = false;
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Punkt domowy (Polska - NodeMCU Repeater)
+      const home = dashboardData.home || { lat: 52.23, lon: 21.01 };
+      const pHome = project3D(home.lat, home.lon, radius, 1.01);
+      if (pHome.z > 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx + pHome.x, cy + pHome.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.beginPath();
+        ctx.arc(cx + pHome.x, cy + pHome.y, 8 + Math.sin(animPhase * 2) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Rysowanie łuków 3D oraz celów (z bazy IP2Location)
+      projectedMarkers = [];
+      const arcs = dashboardData.arcs || [];
+      for (const arc of arcs) {
+        const isBlocked = arc.action === 'BLOCKED';
+        const isApi = arc.category === 'API' || arc.category === 'DNS';
+        const color = isBlocked ? '#ef4444' : (isApi ? '#a855f7' : '#00f5d4');
+
+        // Rysuj wyniesiony łuk 3D
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isBlocked ? 2.0 : 1.7;
+        ctx.beginPath();
+        let started = false;
+        const steps = 28;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const pt = interpolateLatLon(arc.src_lat, arc.src_lon, arc.dst_lat, arc.dst_lon, t);
+          const elevation = 1.0 + Math.sin(t * Math.PI) * 0.22;
+          const p = project3D(pt.lat, pt.lon, radius, elevation);
+          if (p.z > -radius * 0.2) {
+            if (!started) { ctx.moveTo(cx + p.x, cy + p.y); started = true; }
+            else ctx.lineTo(cx + p.x, cy + p.y);
+          } else started = false;
+        }
+        ctx.stroke();
+
+        // Animowany impuls lecący po łuku
+        const pulseT = (animPhase * 0.35 + (arc.dst_lon * 0.01)) % 1;
+        const tPos = pulseT < 0 ? pulseT + 1 : pulseT;
+        const pulseGeo = interpolateLatLon(arc.src_lat, arc.src_lon, arc.dst_lat, arc.dst_lon, tPos);
+        const pulseElev = 1.0 + Math.sin(tPos * Math.PI) * 0.22;
+        const pPulse = project3D(pulseGeo.lat, pulseGeo.lon, radius, pulseElev);
+        if (pPulse.z > 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(cx + pPulse.x, cy + pPulse.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Punkt docelowy na powierzchni kuli
+        const pDst = project3D(arc.dst_lat, arc.dst_lon, radius, 1.01);
+        if (pDst.z > 0) {
+          const sx = cx + pDst.x;
+          const sy = cy + pDst.y;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Etykieta miasta/domeny
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillText(`${arc.flag} ${arc.domain}`, sx + 7, sy + 3);
+
+          projectedMarkers.push({ x: sx, y: sy, arc });
+        }
+      }
+
+      requestAnimationFrame(drawGlobe);
+    }
+
+    // Obsługa myszy na kuli ziemskiej (obracanie, zoom, tooltip)
+    canvas.addEventListener('mousedown', e => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      if (isDragging) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        targetRotLon += dx * 0.45;
+        targetRotLat = Math.max(-75, Math.min(75, targetRotLat + dy * 0.45));
+        globeRotLon = targetRotLon;
+        globeRotLat = targetRotLat;
+        return;
+      }
+
+      // Sprawdź czy kursor wskazuje marker na kuli
+      let hit = null;
+      for (const m of projectedMarkers) {
+        const dist = Math.hypot(mx - m.x, my - m.y);
+        if (dist < 14) { hit = m; break; }
+      }
+      if (hit) {
+        const a = hit.arc;
+        tooltip.style.display = 'block';
+        tooltip.style.left = `${Math.min(rect.width - 260, hit.x + 14)}px`;
+        tooltip.style.top = `${Math.max(12, hit.y - 20)}px`;
+        tooltip.innerHTML = `
+          <div style="font-weight:700; color:var(--accent); margin-bottom:4px;">${a.flag} ${a.country} • ${a.city}</div>
+          <div><strong>Domena:</strong> ${a.domain}</div>
+          <div class="mono" style="font-size:0.7rem; color:#93c5fd;">${a.url}</div>
+          <div><strong>Serwer IP:</strong> ${a.dst_ip}</div>
+          <div><strong>Klient:</strong> ${a.device_ip} (${a.hits} poł.)</div>
+          <div><strong>Status:</strong> ${a.action === 'BLOCKED' ? '🚫 ZABLOKOWANE (ACL)' : '✅ DOZWOLONE'}</div>
+        `;
+      } else {
+        tooltip.style.display = 'none';
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      globeZoom = Math.max(0.65, Math.min(2.2, globeZoom - e.deltaY * 0.001));
+    }, { passive: false });
+
+    // Start pętli 3D i odświeżania danych
+    drawGlobe();
+    fetchDashboard();
+    setInterval(fetchDashboard, 3500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="100%" height="100%">
+  <rect width="1200" height="420" fill="#070b14" rx="14"/>
+  <rect x="16" y="16" width="1168" height="388" rx="12" fill="#0f172a" stroke="#1e293b"/>
+
+  <text x="38" y="52" fill="#00f5d4" font-family="Inter, sans-serif" font-size="16" font-weight="700">📦 O(1) Global Tracker Database, Redis/SQLite WAL Cache &amp; Portable Backups (.txt / .tar.gz)</text>
+
+  <!-- Left Box: O(1) Tracker Feeds -->
+  <rect x="38" y="72" width="550" height="310" rx="10" fill="#131c31" stroke="#1e293b"/>
+  <text x="58" y="102" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="14" font-weight="700">🌍 Global Tracker, Telemetry &amp; Malicious API Feeds</text>
+  <text x="58" y="124" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11">Startup integrity check + O(1) RAM &amp; Redis lookup (~0.001 ms/query on Raspberry Pi)</text>
+
+  <rect x="58" y="140" width="510" height="72" rx="8" fill="#0b1120" stroke="#1e293b"/>
+  <text x="74" y="162" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12">⚡ Cache Engine: <tspan fill="#00f5d4" font-weight="700">Memory O(1) + Redis Docker + SQLite WAL (64MB mmap)</tspan></text>
+  <text x="74" y="182" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12">🛡️ Indexed Blocked Domains: <tspan fill="#38bdf8" font-weight="700">24,580 domains (Auto-enforced via NodeMCU ACL)</tspan></text>
+  <text x="74" y="201" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12">⏱️ Cold-Start Cache Warmup: <tspan fill="#6ee7b7" font-weight="700">4.2 ms</tspan></text>
+
+  <rect x="58" y="226" width="510" height="38" rx="8" fill="#0284c7" stroke="#38bdf8"/>
+  <text x="115" y="250" fill="#ffffff" font-family="Inter, sans-serif" font-size="12" font-weight="700">📥 Sync AdGuard CNAME &amp; Disguised Trackers (Telemetry &amp; Trackers)</text>
+
+  <rect x="58" y="274" width="510" height="38" rx="8" fill="rgba(0,245,212,0.14)" stroke="#00f5d4"/>
+  <text x="135" y="298" fill="#00f5d4" font-family="Inter, sans-serif" font-size="12" font-weight="700">📥 Sync Abuse.ch URLhaus (Malicious APIs &amp; Malware Hosts)</text>
+
+  <rect x="58" y="322" width="510" height="38" rx="8" fill="#1e293b" stroke="#475569"/>
+  <text x="145" y="346" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="700">📥 Sync StevenBlack Unified Hosts (Adware &amp; Trackers)</text>
+
+  <!-- Right Box: Export / Import .txt & .tar.gz -->
+  <rect x="612" y="72" width="550" height="310" rx="10" fill="#131c31" stroke="#1e293b"/>
+  <text x="632" y="102" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="14" font-weight="700">💾 One-Click Portable Backup &amp; Restore (.txt / .tar.gz)</text>
+  <text x="632" y="124" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11">Migrate your per-device rules, device aliases, and custom blocks across Raspberry Pi or PCs</text>
+
+  <rect x="632" y="148" width="245" height="44" rx="8" fill="rgba(0,245,212,0.14)" stroke="#00f5d4"/>
+  <text x="664" y="175" fill="#00f5d4" font-family="Inter, sans-serif" font-size="12" font-weight="700">📄 Export Rules to .TXT</text>
+
+  <rect x="895" y="148" width="245" height="44" rx="8" fill="#0284c7" stroke="#38bdf8"/>
+  <text x="920" y="175" fill="#ffffff" font-family="Inter, sans-serif" font-size="12" font-weight="700">📦 Export Full .TAR.GZ Backup</text>
+
+  <rect x="632" y="212" width="508" height="150" rx="8" fill="#0b1120" stroke="#1e293b"/>
+  <text x="648" y="236" fill="#94a3b8" font-family="monospace" font-size="11"># Preview: nodemcu-backup/blocklist_rules.txt</text>
+  <text x="648" y="258" fill="#38bdf8" font-family="monospace" font-size="11">[DEVICES]</text>
+  <text x="648" y="276" fill="#e2e8f0" font-family="monospace" font-size="11">DEVICE 192.168.4.2 02:42:ac:11:00:02 ALLOWED # Mobile-Smartphone</text>
+  <text x="648" y="298" fill="#a855f7" font-family="monospace" font-size="11">[DEVICE_ACL_RULES]</text>
+  <text x="648" y="316" fill="#fca5a5" font-family="monospace" font-size="11">RULE 192.168.4.2 analytics.tiktok.com 161.117.231.105</text>
+  <text x="648" y="334" fill="#fca5a5" font-family="monospace" font-size="11">RULE any telemetry.samsung.com 203.246.84.12</text>
+</svg>

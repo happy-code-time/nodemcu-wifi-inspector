@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgGrad" cx="25%" cy="15%" r="80%">
+      <stop offset="0%" stop-color="#0f2347"/>
+      <stop offset="100%" stop-color="#070b14"/>
+    </radialGradient>
+    <radialGradient id="globeGrad" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#153769"/>
+      <stop offset="65%" stop-color="#091730"/>
+      <stop offset="100%" stop-color="#040a17"/>
+    </radialGradient>
+    <radialGradient id="atmoGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="78%" stop-color="rgba(56,189,248,0)"/>
+      <stop offset="92%" stop-color="rgba(0,245,212,0.18)"/>
+      <stop offset="100%" stop-color="rgba(0,245,212,0)"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="14"/>
+
+  <!-- Top Header Bar -->
+  <rect x="0" y="0" width="1200" height="54" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="28" cy="27" r="6" fill="#00f5d4" filter="url(#glow)"/>
+  <text x="46" y="32" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="16" font-weight="700">NodeMCU v3.4 • Wi-Fi Repeater &amp; Wireshark 3D Inspector</text>
+  <rect x="485" y="16" width="160" height="22" rx="6" fill="rgba(56,189,248,0.14)" stroke="#38bdf8"/>
+  <text x="497" y="31" fill="#38bdf8" font-family="Inter, sans-serif" font-size="11" font-weight="600">View: All Connected Devices</text>
+
+  <!-- Header Status Pills -->
+  <rect x="670" y="14" width="125" height="26" rx="7" fill="#131e36" stroke="#10b981"/>
+  <text x="682" y="31" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="11" font-weight="600">USB: /dev/ttyUSB0</text>
+  <rect x="805" y="14" width="165" height="26" rx="7" fill="#131e36" stroke="#10b981"/>
+  <text x="817" y="31" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="11" font-weight="600">Cache O(1): 14,820 domains</text>
+  <rect x="980" y="14" width="100" height="26" rx="7" fill="#131e36" stroke="#1e293b"/>
+  <text x="992" y="31" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11" font-weight="600">CPU: 160 MHz</text>
+  <rect x="1090" y="14" width="95" height="26" rx="7" fill="rgba(239,68,68,0.18)" stroke="#ef4444"/>
+  <text x="1100" y="31" fill="#fca5a5" font-family="Inter, sans-serif" font-size="11" font-weight="700">ACL Denied: 42</text>
+
+  <!-- Left Sidebar: Connected Devices -->
+  <rect x="16" y="70" width="285" height="594" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <text x="32" y="98" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="14" font-weight="700">Connected Devices (DHCP)</text>
+
+  <!-- Device Card 1 (Active) -->
+  <rect x="28" y="114" width="261" height="106" rx="10" fill="rgba(0,245,212,0.08)" stroke="#00f5d4" stroke-width="1.5"/>
+  <text x="42" y="136" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="13" font-weight="700">Mobile-Smartphone</text>
+  <rect x="195" y="122" width="82" height="18" rx="4" fill="rgba(56,189,248,0.15)"/>
+  <text x="203" y="135" fill="#38bdf8" font-family="monospace" font-size="11">192.168.4.2</text>
+  <text x="42" y="154" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">MAC: 02:42:ac:11:00:02 • Active</text>
+  <rect x="42" y="164" width="66" height="18" rx="4" fill="rgba(16,185,129,0.16)"/>
+  <text x="49" y="176" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="10" font-weight="600">12 domains</text>
+  <rect x="114" y="164" width="68" height="18" rx="4" fill="rgba(168,85,247,0.18)"/>
+  <text x="122" y="176" fill="#d8b4fe" font-family="Inter, sans-serif" font-size="10" font-weight="600">8 API calls</text>
+  <rect x="42" y="190" width="115" height="22" rx="5" fill="rgba(239,68,68,0.2)" stroke="#ef4444"/>
+  <text x="52" y="205" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10" font-weight="600">Block Device (ACL)</text>
+
+  <!-- Device Card 2 -->
+  <rect x="28" y="232" width="261" height="96" rx="10" fill="#131c31" stroke="#1e293b"/>
+  <text x="42" y="254" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="13" font-weight="700">Linux-Workstation</text>
+  <rect x="195" y="240" width="82" height="18" rx="4" fill="rgba(56,189,248,0.15)"/>
+  <text x="203" y="253" fill="#38bdf8" font-family="monospace" font-size="11">192.168.4.3</text>
+  <text x="42" y="272" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">MAC: 02:42:ac:11:00:03 • Active</text>
+  <rect x="42" y="282" width="66" height="18" rx="4" fill="rgba(16,185,129,0.16)"/>
+  <text x="49" y="294" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="10" font-weight="600">9 domains</text>
+  <rect x="114" y="282" width="74" height="18" rx="4" fill="rgba(168,85,247,0.18)"/>
+  <text x="122" y="294" fill="#d8b4fe" font-family="Inter, sans-serif" font-size="10" font-weight="600">14 API calls</text>
+
+  <!-- Device Card 3 (Blocked) -->
+  <rect x="28" y="340" width="261" height="96" rx="10" fill="rgba(239,68,68,0.09)" stroke="#ef4444"/>
+  <text x="42" y="362" fill="#fca5a5" font-family="Inter, sans-serif" font-size="13" font-weight="700">Smart-TV-LivingRoom</text>
+  <rect x="195" y="348" width="82" height="18" rx="4" fill="rgba(239,68,68,0.2)"/>
+  <text x="203" y="361" fill="#fca5a5" font-family="monospace" font-size="11">192.168.4.4</text>
+  <text x="42" y="380" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">MAC: 02:42:ac:11:00:04 • Telemetry Blocked</text>
+  <rect x="42" y="392" width="128" height="20" rx="4" fill="rgba(239,68,68,0.25)"/>
+  <text x="50" y="406" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10" font-weight="700">BLOCKED BY ACL</text>
+
+  <!-- Center Panel: 3D Earth Globe -->
+  <rect x="315" y="70" width="575" height="340" rx="12" fill="#091326" stroke="#1e293b"/>
+  <circle cx="615" cy="245" r="158" fill="url(#atmoGrad)"/>
+  <circle cx="615" cy="245" r="136" fill="url(#globeGrad)" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.5"/>
+
+  <!-- Globe Graticule Lines -->
+  <ellipse cx="615" cy="245" rx="136" ry="52" fill="none" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,3"/>
+  <ellipse cx="615" cy="245" rx="68" ry="136" fill="none" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,3"/>
+  <line x1="479" y1="245" x2="751" y2="245" stroke="rgba(148,163,184,0.18)"/>
+  <line x1="615" y1="109" x2="615" y2="381" stroke="rgba(148,163,184,0.18)"/>
+
+  <!-- Stylized Continents on Globe -->
+  <path d="M590,175 L615,165 L645,172 L655,195 L630,210 L595,205 Z" fill="rgba(56,189,248,0.25)" stroke="#38bdf8" stroke-width="1"/>
+  <path d="M505,180 L545,170 L560,210 L535,245 L510,220 Z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+  <path d="M655,180 L715,175 L730,225 L685,245 L660,215 Z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+  <path d="M595,220 L635,220 L645,285 L615,320 L590,270 Z" fill="rgba(56,189,248,0.20)" stroke="#38bdf8" stroke-width="1"/>
+
+  <!-- 3D Elevated Connection Arcs from Poland (620, 188) -->
+  <!-- Arc 1: Poland -> USA (HTTPS/WWW Cyan) -->
+  <path d="M 620 188 Q 550 115 525 202" fill="none" stroke="#00f5d4" stroke-width="2.4" filter="url(#glow)"/>
+  <circle cx="525" cy="202" r="5" fill="#00f5d4" filter="url(#glow)"/>
+  <text x="440" y="198" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11" font-weight="600">🇺🇸 api.github.com</text>
+
+  <!-- Arc 2: Poland -> Tokyo (API Purple) -->
+  <path d="M 620 188 Q 695 120 722 212" fill="none" stroke="#a855f7" stroke-width="2.4" filter="url(#glow)"/>
+  <circle cx="722" cy="212" r="5" fill="#a855f7" filter="url(#glow)"/>
+  <text x="730" y="216" fill="#d8b4fe" font-family="Inter, sans-serif" font-size="11" font-weight="600">🇯🇵 nintendo.co.jp</text>
+
+  <!-- Arc 3: Poland -> Blocked Telemetry (Red) -->
+  <path d="M 620 188 Q 675 235 692 268" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="5,3" filter="url(#glow)"/>
+  <circle cx="692" cy="268" r="5" fill="#ef4444" filter="url(#glow)"/>
+  <text x="700" y="272" fill="#fca5a5" font-family="Inter, sans-serif" font-size="11" font-weight="700">🚫 analytics.tiktok.com (ACL DENY)</text>
+
+  <!-- Home Origin Marker (NodeMCU Repeater) -->
+  <circle cx="620" cy="188" r="6" fill="#38bdf8" filter="url(#glow)"/>
+  <circle cx="620" cy="188" r="11" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="632" y="185" fill="#38bdf8" font-family="Inter, sans-serif" font-size="11" font-weight="700">🇵🇱 NodeMCU Repeater</text>
+
+  <!-- Globe Legend Overlay -->
+  <rect x="328" y="84" width="215" height="88" rx="8" fill="rgba(7,11,20,0.86)" stroke="#1e293b"/>
+  <text x="340" y="103" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11" font-weight="700">3D Globe (IP2Location DB11)</text>
+  <circle cx="345" cy="120" r="4" fill="#00f5d4"/><text x="356" y="124" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">WWW / HTTPS (TLS SNI)</text>
+  <circle cx="345" cy="138" r="4" fill="#a855f7"/><text x="356" y="142" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">REST API / GraphQL / DNS</text>
+  <circle cx="345" cy="156" r="4" fill="#ef4444"/><text x="356" y="160" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10">Blocked Tracker / ACL Ban</text>
+
+  <!-- Right Panel: Target Countries (IP2Location) -->
+  <rect x="904" y="70" width="280" height="340" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <text x="920" y="98" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="14" font-weight="700">Target Countries (DB11)</text>
+
+  <rect x="918" y="114" width="252" height="52" rx="8" fill="#131c31" stroke="#1e293b"/>
+  <text x="930" y="135" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="700">🇺🇸 United States (US)</text>
+  <text x="1095" y="135" fill="#00f5d4" font-family="Inter, sans-serif" font-size="11" font-weight="700">284 conns</text>
+  <rect x="930" y="148" width="220" height="5" rx="2" fill="#00f5d4"/>
+
+  <rect x="918" y="176" width="252" height="52" rx="8" fill="#131c31" stroke="#1e293b"/>
+  <text x="930" y="197" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="700">🇩🇪 Germany (DE)</text>
+  <text x="1095" y="197" fill="#00f5d4" font-family="Inter, sans-serif" font-size="11" font-weight="700">142 conns</text>
+  <rect x="930" y="210" width="140" height="5" rx="2" fill="#38bdf8"/>
+
+  <rect x="918" y="238" width="252" height="52" rx="8" fill="#131c31" stroke="#1e293b"/>
+  <text x="930" y="259" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="700">🇮🇪 Ireland (IE)</text>
+  <text x="1095" y="259" fill="#00f5d4" font-family="Inter, sans-serif" font-size="11" font-weight="700">89 conns</text>
+  <rect x="930" y="272" width="95" height="5" rx="2" fill="#a855f7"/>
+
+  <rect x="918" y="300" width="252" height="52" rx="8" fill="#131c31" stroke="#1e293b"/>
+  <text x="930" y="321" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="700">🇯🇵 Japan (JP)</text>
+  <text x="1095" y="321" fill="#00f5d4" font-family="Inter, sans-serif" font-size="11" font-weight="700">34 conns</text>
+  <rect x="930" y="334" width="50" height="5" rx="2" fill="#00f5d4"/>
+
+  <!-- Bottom Panel: Live Wireshark URL/API & Per-Device Firewall Blocker -->
+  <rect x="315" y="424" width="869" height="240" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <rect x="330" y="438" width="195" height="30" rx="7" fill="rgba(0,245,212,0.14)" stroke="#00f5d4"/>
+  <text x="344" y="457" fill="#00f5d4" font-family="Inter, sans-serif" font-size="11" font-weight="700">Visited Domains &amp; APIs</text>
+  <rect x="535" y="438" width="195" height="30" rx="7" fill="#131c31" stroke="#1e293b"/>
+  <text x="548" y="457" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="600">Live URL / API Stream</text>
+  <rect x="740" y="438" width="235" height="30" rx="7" fill="#131c31" stroke="#1e293b"/>
+  <text x="752" y="457" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="600">O(1) Tracker DB &amp; .tar.gz Backup</text>
+
+  <!-- Table Rows -->
+  <rect x="330" y="480" width="838" height="30" rx="5" fill="#131c31"/>
+  <text x="342" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">DOMAIN / ENDPOINT</text>
+  <text x="545" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">TYPE</text>
+  <text x="615" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">SERVER IP</text>
+  <text x="745" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">LOCATION (DB11)</text>
+  <text x="920" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">STATUS</text>
+  <text x="1015" y="499" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="700">FIREWALL ACTION</text>
+
+  <!-- Row 1 -->
+  <text x="342" y="534" fill="#e2e8f0" font-family="monospace" font-size="12" font-weight="700">api.github.com</text>
+  <rect x="545" y="521" width="42" height="18" rx="4" fill="rgba(168,85,247,0.2)"/><text x="555" y="534" fill="#d8b4fe" font-family="Inter, sans-serif" font-size="10" font-weight="700">API</text>
+  <text x="615" y="534" fill="#94a3b8" font-family="monospace" font-size="11">140.82.121.6</text>
+  <text x="745" y="534" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">🇺🇸 United States (San Francisco)</text>
+  <rect x="920" y="521" width="66" height="18" rx="4" fill="rgba(16,185,129,0.2)"/><text x="928" y="534" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="10" font-weight="700">ALLOWED</text>
+  <rect x="1015" y="519" width="142" height="22" rx="5" fill="rgba(239,68,68,0.18)" stroke="#ef4444"/>
+  <text x="1025" y="534" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10" font-weight="600">Block for 192.168.4.2</text>
+
+  <!-- Row 2 (Blocked Tracker) -->
+  <rect x="330" y="548" width="838" height="36" rx="4" fill="rgba(239,68,68,0.09)"/>
+  <text x="342" y="570" fill="#fca5a5" font-family="monospace" font-size="12" font-weight="700">analytics.tiktok.com</text>
+  <rect x="545" y="557" width="42" height="18" rx="4" fill="rgba(168,85,247,0.2)"/><text x="555" y="570" fill="#d8b4fe" font-family="Inter, sans-serif" font-size="10" font-weight="700">API</text>
+  <text x="615" y="570" fill="#94a3b8" font-family="monospace" font-size="11">161.117.231.105</text>
+  <text x="745" y="570" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">🇸🇬 Singapore (Singapore)</text>
+  <rect x="920" y="557" width="66" height="18" rx="4" fill="rgba(239,68,68,0.28)"/><text x="928" y="570" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10" font-weight="700">BLOCKED</text>
+  <rect x="1015" y="555" width="142" height="22" rx="5" fill="rgba(16,185,129,0.18)" stroke="#10b981"/>
+  <text x="1028" y="570" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="10" font-weight="600">Auto-Banned (Cache)</text>
+
+  <!-- Row 3 -->
+  <text x="342" y="606" fill="#e2e8f0" font-family="monospace" font-size="12" font-weight="700">telemetry.samsung.com</text>
+  <rect x="545" y="593" width="42" height="18" rx="4" fill="rgba(56,189,248,0.2)"/><text x="553" y="606" fill="#7dd3fc" font-family="Inter, sans-serif" font-size="10" font-weight="700">DNS</text>
+  <text x="615" y="606" fill="#94a3b8" font-family="monospace" font-size="11">203.246.84.12</text>
+  <text x="745" y="606" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">🇰🇷 South Korea (Seoul)</text>
+  <rect x="920" y="593" width="66" height="18" rx="4" fill="rgba(239,68,68,0.28)"/><text x="928" y="606" fill="#fca5a5" font-family="Inter, sans-serif" font-size="10" font-weight="700">BLOCKED</text>
+  <rect x="1015" y="591" width="142" height="22" rx="5" fill="rgba(16,185,129,0.18)" stroke="#10b981"/>
+  <text x="1028" y="606" fill="#6ee7b7" font-family="Inter, sans-serif" font-size="10" font-weight="600">Auto-Banned (Cache)</text>
+</svg>

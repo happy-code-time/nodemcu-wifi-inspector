@@ -1,0 +1,82 @@
+# Curated default global trackers, telemetry, adware & malicious API endpoints
+# Format: domain [category]
+# Loaded automatically into the O(1) memory & SQLite WAL / Redis cache on first startup.
+
+# Mobile & Social Telemetry / Tracking APIs
+log.byteoversea.com telemetry
+mon.isnssdk.com telemetry
+analytics.tiktok.com tracker
+ads.tiktok.com adware
+graph.facebook.com.edgekey.net tracker
+pixel.facebook.com tracker
+an.facebook.com adware
+telemetry.sdk.inmobi.com telemetry
+events.appsflyer.com tracker
+impression.appsflyer.com tracker
+app-measurement.com tracker
+firebaseinstallations.googleapis.com telemetry
+firebaselogging-pa.googleapis.com telemetry
+crashlyticsreports-pa.googleapis.com telemetry
+
+# Smart TV & IoT Telemetry (Samsung, LG, Xiaomi, Roku)
+telemetry.samsung.com telemetry
+acr0.samsungcloudsolution.com telemetry
+gpm.samsungqbe.com telemetry
+config.samsungads.com adware
+samsungads.com adware
+ad.lgappstv.com adware
+smartshare.lgtvsdp.com telemetry
+tracking.miui.com telemetry
+data.mistat.xiaomi.com telemetry
+sdkconfig.ad.xiaomi.com adware
+scribe.logs.roku.com telemetry
+cooper.logs.roku.com telemetry
+
+# Global Web Trackers & Ad Networks
+doubleclick.net adware
+googleadservices.com adware
+googlesyndication.com adware
+pagead2.googlesyndication.com adware
+adservice.google.com adware
+analytics.google.com tracker
+ssl.google-analytics.com tracker
+www.google-analytics.com tracker
+bat.bing.com tracker
+clarity.ms tracker
+hotjar.com tracker
+script.hotjar.com tracker
+vars.hotjar.com tracker
+api.mixpanel.com tracker
+decide.mixpanel.com tracker
+api.segment.io tracker
+cdn.segment.com tracker
+api.amplitude.com tracker
+ads.twitter.com adware
+analytics.twitter.com tracker
+ads-api.twitter.com adware
+tr.snapchat.com tracker
+sc-static.net tracker
+criteo.com adware
+gum.criteo.com adware
+outbrain.com adware
+taboola.com adware
+trc.taboola.com tracker
+scorecardresearch.com tracker
+sb.scorecardresearch.com tracker
+quantserve.com tracker
+pixel.quantserve.com tracker
+bugsnag.com telemetry
+sentry.io telemetry
+browser.sentry-cdn.com telemetry
+
+# OS & Desktop Telemetry
+v10.events.data.microsoft.com telemetry
+v20.events.data.microsoft.com telemetry
+settings-win.data.microsoft.com telemetry
+watson.telemetry.microsoft.com telemetry
+oca.telemetry.microsoft.com telemetry
+telemetry.mozilla.org telemetry
+incoming.telemetry.mozilla.org telemetry
+metrics.apple.com telemetry
+securemetrics.apple.com telemetry
+iadsdk.apple.com adware

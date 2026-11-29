@@ -1,0 +1,29 @@
+services:
+  redis-cache:
+    image: redis:7-alpine
+    container_name: nodemcu-redis-cache
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  inspector:
+    build: .
+    container_name: nodemcu-wifi-inspector
+    restart: unless-stopped
+    depends_on:
+      - redis-cache
+    ports:
+      - "5055:5055"
+    environment:
+      - PORT=5055
+      - REDIS_URL=redis://redis-cache:6379/0
+      - NODEMCU_SERIAL_PORT=/dev/ttyUSB0
+      - IP2LOCATION_IPV4_BIN=/ip2location/v4/IP2LOCATION-LITE-DB11.BIN
+      - IP2LOCATION_IPV6_BIN=/ip2location/v6/IP2LOCATION-LITE-DB11.IPV6.BIN
+    volumes:
+      - ./data:/data
+      - /var/www/html/ip2location:/ip2location:ro
+    devices:
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
+    privileged: false
